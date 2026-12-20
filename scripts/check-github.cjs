@@ -33,6 +33,7 @@ async function run() {
     await lab.getByText('Open workspace', { exact: false }).click();
     await page.waitForURL('**/hackathons/*/workspace');
     await page.waitForLoadState('networkidle');
+    await page.locator('.workspaceTabs button').filter({ hasText: 'Submission' }).click();
     assert.equal(await page.locator('#sub-title').inputValue(), 'Orbit');
     assert.ok(await page.getByRole('button', { name: 'Submit Project', exact: true }).isEnabled());
     console.log('Orbit draft ready, submit enabled. No submission made.');

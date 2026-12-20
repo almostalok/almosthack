@@ -19,8 +19,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@almosthack/ui';
 import { useHackerWorkspace } from './use-hacker-workspace';
-import { HackerHeroCommandCenter } from './HackerHeroCommandCenter';
-import { HackerProgressMilestones } from './HackerProgressMilestones';
+import { Focus, WorkList } from '../../demo/Focus';
+import { useRouter } from 'next/navigation';
 import { HackerTeamWorkspace } from './HackerTeamWorkspace';
 import { HackerRepositoryCard } from './HackerRepositoryCard';
 import { HackerSubmissionWorkspace } from './HackerSubmissionWorkspace';
@@ -144,7 +144,7 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
     acceptInvitationMutation,
     declineInvitationMutation,
   } = useHackerWorkspace({ initialHackathonId: hackathonId, initialTab });
-  const { user } = useAuth();
+  const router = useRouter();
   const linked = repository || submission?.repository;
   if (eventError) return <p role="alert">{eventError.message}</p>;
   if (!activeHackathon)
@@ -159,6 +159,8 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
 
   // Handle Next Action trigger click
   const handleTriggerNextAction = () => {
+    if (incomingInvitations.length && !team) return setActiveTab('team');
+    if (nextAction.type === 'CONNECT_REPOSITORY') return router.push('/repositories');
     switch (nextAction.actionTarget) {
       case 'team':
         setActiveTab('team');
@@ -180,7 +182,7 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
   };
 
   const tabs = [
-    { id: 'overview', label: 'Command Center', icon: LayoutDashboard },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     {
       id: 'team',
       label: 'My Team',
@@ -189,12 +191,12 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
     },
     {
       id: 'submission',
-      label: 'My Submission',
+      label: 'Submission',
       icon: FileCode2,
       badge: submitted ? '✓' : `${submissionChecklist.completionPercent}%`,
     },
-    { id: 'judging', label: 'Judging & Rubrics', icon: Scale },
-    { id: 'results', label: 'Results & Certificates', icon: Award },
+    { id: 'judging', label: 'Judging', icon: Scale },
+    { id: 'results', label: 'Results', icon: Award },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
   ];
 
@@ -204,21 +206,36 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
       role="region"
       aria-label="Hacker Workspace Portal"
     >
-      {/* Hero Command Center Banner */}
-      <HackerHeroCommandCenter
-        userName={user?.name || undefined}
-        activeHackathon={activeHackathon}
-        hackathons={hackathons}
-        onSelectHackathon={setActiveHackathonId}
-        nextAction={nextAction}
-        onTriggerNextAction={handleTriggerNextAction}
-      />
-
-      {/* Progress Milestone Barometer */}
-      <HackerProgressMilestones milestones={milestones} />
-
+      <div className="deskNav">
+        <div>
+          <h1>{activeHackathon.name}</h1>
+          <p>
+            {new Date(activeHackathon.endsAt).getTime() > Date.now()
+              ? 'Submission deadline'
+              : 'Event ended'}{' '}
+            ·{' '}
+            {new Date(activeHackathon.endsAt).toLocaleString(undefined, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+          </p>
+        </div>
+        {hackathons.length > 1 && (
+          <select
+            aria-label="Switch hackathon"
+            value={activeHackathon.id}
+            onChange={(e) => setActiveHackathonId(e.target.value)}
+          >
+            {hackathons.map((h) => (
+              <option value={h.id} key={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
       {/* Tab Navigation */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-[#DCDDD3] pb-1 text-xs font-mono font-bold">
+      <div className="workspaceTabs flex items-center gap-2 overflow-x-auto border-b border-[#DCDDD3] pb-1 text-xs font-mono font-bold">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -227,6 +244,7 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-3.5 py-2 rounded-[6px] transition-colors flex items-center gap-2 shrink-0 cursor-pointer ${
                 isActive
@@ -254,51 +272,49 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
 
       {/* Dynamic Tab Content Views */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left / Primary Column */}
-          <div className="lg:col-span-8 space-y-6">
-            <HackerSubmissionWorkspace
-              tracks={tracks}
-              submission={submission ?? null}
-              formState={submissionForm}
-              onChangeForm={(updates) => setSubmissionForm((prev) => ({ ...prev, ...updates }))}
-              checklist={submissionChecklist}
-              isSavingDraft={saveDraftMutation.isPending}
-              isSubmitting={finalizeSubmissionMutation.isPending}
-              onSaveDraft={() => saveDraftMutation.mutate()}
-              onSubmitFinal={() => setIsSubmitConfirmOpen(true)}
-              successMessage={submissionSuccessMessage}
-              actionError={actionError}
-            />
-
-            <HackerRepositoryCard
-              repositoryUrl={linked?.repositoryUrl}
-              repositoryFullName={linked?.repositoryFullName}
-              defaultBranch={linked?.defaultBranch}
-              commitSha={submission?.commitSha || undefined}
-            />
-          </div>
-
-          {/* Right / Sidebar Column */}
-          <div className="lg:col-span-4 space-y-6">
-            <HackerTeamWorkspace
-              key={activeHackathon.id}
-              eventId={activeHackathon.id}
-              isTeamLocked={team?.locked}
-              team={team ?? null}
-              incomingInvitations={incomingInvitations}
-              onAcceptInvitation={async (id) => {
-                acceptInvitationMutation.mutate(id);
-              }}
-              onDeclineInvitation={async (id) => {
-                declineInvitationMutation.mutate(id);
-              }}
-              isAccepting={acceptInvitationMutation.isPending}
-              isDeclining={declineInvitationMutation.isPending}
-            />
-
-            <HackerAnnouncementsCard announcements={announcements} />
-          </div>
+        <div className="personalDesk">
+          <Focus
+            variant={1}
+            label={team?.name || 'Your entry'}
+            title={
+              incomingInvitations.length && !team ? 'You have a team invitation' : nextAction.title
+            }
+            detail={
+              incomingInvitations.length && !team
+                ? 'Review the invitation before starting a new team.'
+                : nextAction.description
+            }
+            cta={incomingInvitations.length && !team ? 'Review invitation' : nextAction.actionLabel}
+            act={handleTriggerNextAction}
+          />
+          <WorkList
+            title="Project checklist"
+            items={[
+              {
+                name: team?.name || 'Team',
+                info: team ? 'View members and invitations' : 'Create or join a team',
+                act: () => setActiveTab('team'),
+                done: !!team,
+              },
+              {
+                name: linked?.repositoryFullName || 'GitHub repository',
+                info: linked ? 'Review linked repository' : 'Connect your project',
+                act: () => router.push('/repositories'),
+                done: !!linked,
+              },
+              {
+                name: submissionForm.title || 'Submission',
+                info: submitted
+                  ? 'Submitted'
+                  : submissionChecklist.completedItems +
+                    ' of ' +
+                    submissionChecklist.totalItems +
+                    ' requirements met',
+                act: () => setActiveTab('submission'),
+                done: submitted,
+              },
+            ]}
+          />
         </div>
       )}
 

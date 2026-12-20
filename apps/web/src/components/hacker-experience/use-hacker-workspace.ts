@@ -271,9 +271,9 @@ export function useHackerWorkspace({
     if (!team) {
       return {
         type: 'CREATE_OR_JOIN_TEAM',
-        title: 'Form or Join a Team',
-        description: 'Create your squad or accept an invite to collaborate and submit.',
-        actionLabel: 'Open Team Workspace',
+        title: 'Find your team',
+        description: 'Join an existing team or create one to start your entry.',
+        actionLabel: 'Open team',
         actionTarget: 'team',
         priority: 'HIGH',
       };
@@ -283,9 +283,8 @@ export function useHackerWorkspace({
     if (!submission?.repository && !repository) {
       return {
         type: 'CONNECT_REPOSITORY',
-        title: 'Connect GitHub Repository',
-        description:
-          'Link your GitHub repo to enable automatic commit SHA verification and integrity scans.',
+        title: 'Link your repository',
+        description: 'Choose the GitHub repository the judges will review.',
         actionLabel: 'Connect Repository',
         actionTarget: 'submission',
         priority: 'HIGH',
@@ -297,9 +296,9 @@ export function useHackerWorkspace({
       if (submissionChecklist.isReadyToSubmit) {
         return {
           type: 'SUBMIT_PROJECT',
-          title: 'Ready for Final Submission',
-          description: 'All required fields are complete. Review and finalize before the deadline!',
-          actionLabel: 'Review & Submit Project',
+          title: 'Ready to submit',
+          description: 'Review your project and repository before submitting the final version.',
+          actionLabel: 'Review submission',
           actionTarget: 'submission',
           progressPercent: 100,
           priority: 'URGENT',
@@ -308,9 +307,9 @@ export function useHackerWorkspace({
 
       return {
         type: 'COMPLETE_SUBMISSION',
-        title: 'Complete Your Submission',
-        description: `${submissionChecklist.completedItems} of ${submissionChecklist.totalItems} requirements complete. Keep building!`,
-        actionLabel: 'Continue Submission',
+        title: 'Finish your draft',
+        description: `${submissionChecklist.completedItems} of ${submissionChecklist.totalItems} requirements complete.`,
+        actionLabel: 'Continue editing',
         actionTarget: 'submission',
         progressPercent: submissionChecklist.completionPercent,
         priority: 'NORMAL',
@@ -321,10 +320,9 @@ export function useHackerWorkspace({
     if (milestones.results === 'PUBLISHED') {
       return {
         type: 'VIEW_RESULTS',
-        title: 'Official Results Published!',
-        description:
-          'Rankings and awards have been published by the organizers. Check your placement!',
-        actionLabel: 'View Official Results',
+        title: 'Results are live',
+        description: 'See your placement, feedback and awards.',
+        actionLabel: 'View results',
         actionTarget: 'results',
         priority: 'HIGH',
       };
@@ -333,10 +331,10 @@ export function useHackerWorkspace({
     // 6. Default: Awaiting judging
     return {
       type: 'AWAIT_JUDGING',
-      title: 'Submission Received · In Evaluation',
+      title: 'Project submitted',
       description:
         'Your project is locked and being reviewed by the judging panel. Watch for announcements.',
-      actionLabel: 'View Judging Status',
+      actionLabel: 'Check review status',
       actionTarget: 'judging',
       priority: 'NORMAL',
     };

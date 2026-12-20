@@ -3,7 +3,7 @@
 import React from 'react';
 import { useJudgeWorkspace } from './use-judge-workspace';
 import { JudgeHeader } from './JudgeHeader';
-import { JudgeSummaryCards } from './JudgeSummaryCards';
+
 import { JudgeAssignmentList } from './JudgeAssignmentList';
 import { JudgeSubmissionReview } from './JudgeSubmissionReview';
 import { JudgeEvaluationPanel } from './JudgeEvaluationPanel';
@@ -14,9 +14,7 @@ export interface JudgeWorkspaceViewProps {
   hackathonId?: string;
 }
 
-export const JudgeWorkspaceView: React.FC<JudgeWorkspaceViewProps> = ({
-  hackathonId,
-}) => {
+export const JudgeWorkspaceView: React.FC<JudgeWorkspaceViewProps> = ({ hackathonId }) => {
   const {
     assignments,
     filteredAssignments,
@@ -44,11 +42,20 @@ export const JudgeWorkspaceView: React.FC<JudgeWorkspaceViewProps> = ({
     declareConflictMutation,
   } = useJudgeWorkspace({ hackathonId });
 
+  const panel = React.useRef<HTMLDivElement>(null);
+  const selectProject = (id: string) => {
+    setActiveAssignmentId(id);
+    if (window.matchMedia('(max-width:1023px)').matches)
+      requestAnimationFrame(() => {
+        panel.current?.focus({ preventScroll: true });
+        panel.current?.scrollIntoView({ block: 'start' });
+      });
+  };
   const handleContinueNext = () => {
-    const nextPending = assignments.find((a) => a.status !== 'COMPLETED');
-    if (nextPending) {
-      setActiveAssignmentId(nextPending.id);
-    }
+    const nextPending =
+      assignments.find((a) => a.status === 'IN_PROGRESS') ||
+      assignments.find((a) => a.status === 'ASSIGNED');
+    if (nextPending) selectProject(nextPending.id);
   };
 
   return (
@@ -58,13 +65,7 @@ export const JudgeWorkspaceView: React.FC<JudgeWorkspaceViewProps> = ({
       aria-label="Judge Evaluation Workstation"
     >
       {/* Header & Progress Barometer */}
-      <JudgeHeader
-        metrics={metrics}
-        onContinueNext={handleContinueNext}
-      />
-
-      {/* Summary KPI Cards */}
-      <JudgeSummaryCards metrics={metrics} />
+      <JudgeHeader metrics={metrics} onContinueNext={handleContinueNext} />
 
       {/* Main Split Workstation */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -73,16 +74,19 @@ export const JudgeWorkspaceView: React.FC<JudgeWorkspaceViewProps> = ({
           <JudgeAssignmentList
             assignments={filteredAssignments}
             activeAssignmentId={activeAssignment?.id || ''}
-            onSelectAssignment={setActiveAssignmentId}
+            onSelectAssignment={selectProject}
             filters={filters}
-            onUpdateFilters={(updates) =>
-              setFilters((prev) => ({ ...prev, ...updates }))
-            }
+            onUpdateFilters={(updates) => setFilters((prev) => ({ ...prev, ...updates }))}
           />
         </div>
 
         {/* Right / Center: Active Submission Context & Evaluation Panel */}
-        <div className="lg:col-span-8 xl:col-span-9 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div
+          ref={panel}
+          tabIndex={-1}
+          aria-label="Selected project"
+          className="judgeProject lg:col-span-8 xl:col-span-9 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
+        >
           {activeAssignment ? (
             <>
               {/* Project Review */}

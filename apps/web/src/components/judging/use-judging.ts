@@ -39,9 +39,9 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
       }>(base + '/panel'),
   });
   const lifecycleState = panel?.state || 'NOT_STARTED',
-    localJudges = panel?.judges || [],
-    localSubmissions = panel?.submissions || [],
-    localEvaluations = panel?.evaluations || [];
+    localJudges = useMemo(() => panel?.judges || [], [panel?.judges]),
+    localSubmissions = useMemo(() => panel?.submissions || [], [panel?.submissions]),
+    localEvaluations = useMemo(() => panel?.evaluations || [], [panel?.evaluations]);
   // Filters State
   const [filters, setFilters] = useState<JudgingFilterState>({
     tab: initialFilters?.tab || 'OVERVIEW',

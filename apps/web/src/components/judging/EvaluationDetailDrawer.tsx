@@ -1,14 +1,8 @@
 'use client';
+import { share } from './score-share';
 
 import React from 'react';
-import {
-  X,
-  FileCode2,
-  Award,
-  CheckCircle2,
-  MessageSquare,
-  Scale,
-} from 'lucide-react';
+import { X, FileCode2, Award, CheckCircle2, MessageSquare, Scale } from 'lucide-react';
 import { Button } from '@almosthack/ui';
 import { EvaluationItem } from './judging-types';
 
@@ -41,7 +35,10 @@ export const EvaluationDetailDrawer: React.FC<EvaluationDetailDrawerProps> = ({
             </div>
 
             <div className="min-w-0">
-              <h3 id="eval-drawer-title" className="text-base font-heading font-extrabold text-[#171914] truncate">
+              <h3
+                id="eval-drawer-title"
+                className="text-base font-heading font-extrabold text-[#171914] truncate"
+              >
                 Evaluation Review
               </h3>
               <p className="text-xs text-[#6D7068] font-body truncate">
@@ -94,7 +91,7 @@ export const EvaluationDetailDrawer: React.FC<EvaluationDetailDrawerProps> = ({
                 >
                   <div className="flex items-center justify-between font-mono text-xs">
                     <span className="font-heading font-bold text-[#171914]">
-                      {crit.criterionName} ({Math.round(crit.weight * 100)}% Weight)
+                      {crit.criterionName} ({share(evaluation.criterionScores, crit)}% Weight)
                     </span>
                     <span className="font-bold text-[#028051]">
                       {crit.score} / {crit.maxScore}
@@ -127,12 +124,7 @@ export const EvaluationDetailDrawer: React.FC<EvaluationDetailDrawerProps> = ({
 
         {/* Drawer Action Footer */}
         <div className="p-4 border-t border-[#DCDDD3] bg-[#F7F4EA] flex items-center justify-end">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-            className="text-xs font-mono h-8"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose} className="text-xs font-mono h-8">
             Close Evaluation
           </Button>
         </div>

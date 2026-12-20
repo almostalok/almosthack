@@ -1,4 +1,5 @@
 'use client';
+import { weightedPercent } from '../judging/score-share';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -50,11 +51,15 @@ export function useJudgeWorkspace({
       rows.filter((a) => (!hackathonId || a.hackathonId === hackathonId) && a.status !== 'REVOKED'),
   });
 
+  const preferred =
+    assignments.find((a) => a.status === 'IN_PROGRESS') ||
+    assignments.find((a) => a.status === 'ASSIGNED') ||
+    assignments[0];
   // Effective Hackathon ID
   const effectiveHackathonId =
     hackathonId ||
     assignments.find((a) => a.id === activeAssignmentId)?.hackathonId ||
-    assignments[0]?.hackathonId ||
+    preferred?.hackathonId ||
     '';
 
   // Fetch Criteria
@@ -70,8 +75,8 @@ export function useJudgeWorkspace({
       const found = assignments.find((a) => a.id === activeAssignmentId);
       if (found) return found;
     }
-    return assignments[0] || null;
-  }, [assignments, activeAssignmentId]);
+    return preferred || null;
+  }, [assignments, activeAssignmentId, preferred]);
 
   // Sync form state when active assignment changes
   useEffect(() => {
@@ -92,7 +97,7 @@ export function useJudgeWorkspace({
       setScoresMap(initialMap);
     }
     setActionError('');
-  }, [activeAssignment?.id, criteria]);
+  }, [activeAssignment?.id, activeAssignment?.evaluation, criteria]);
 
   // Filtered & Sorted Assignments
   const filteredAssignments = useMemo(() => {
@@ -167,22 +172,10 @@ export function useJudgeWorkspace({
   }, []);
 
   // Live Score Calculation Preview
-  const calculatedTotalPercent = useMemo(() => {
-    if (!criteria.length) return 0;
-    let totalWeightedScore = 0;
-    let totalWeight = 0;
-
-    criteria.forEach((c) => {
-      const currentScore = scoresMap[c.id]?.score ?? 0;
-      const weight = c.weight || 1.0;
-      const max = c.maxScore || 10.0;
-      const normalizedPercent = (currentScore / max) * 100;
-      totalWeightedScore += normalizedPercent * weight;
-      totalWeight += weight;
-    });
-
-    return totalWeight > 0 ? Math.round(totalWeightedScore / totalWeight) : 0;
-  }, [criteria, scoresMap]);
+  const calculatedTotalPercent = useMemo(
+    () => weightedPercent(criteria, (c) => scoresMap[c.id]?.score ?? 0),
+    [criteria, scoresMap]
+  );
 
   // Save Draft Mutation
   const saveDraftMutation = useMutation({

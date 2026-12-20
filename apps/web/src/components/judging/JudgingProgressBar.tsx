@@ -57,7 +57,8 @@ export const JudgingProgressBar: React.FC<JudgingProgressBarProps> = ({
         <div className="flex items-center gap-3 text-xs font-mono">
           <span className="text-[#6D7068]">
             <strong className="text-[#171914]">{metrics.completedEvaluations}</strong> of{' '}
-            <strong className="text-[#171914]">{metrics.requiredEvaluations}</strong> evaluations submitted
+            <strong className="text-[#171914]">{metrics.requiredEvaluations}</strong> evaluations
+            submitted
           </span>
           <span className="text-sm font-heading font-extrabold text-[#028051]">
             {metrics.completionPercentage}%
@@ -77,7 +78,10 @@ export const JudgingProgressBar: React.FC<JudgingProgressBarProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-[#DCDDD3]/60 text-[11px] font-mono text-[#6D7068]">
         <div className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-[#D97706]" />
-          <span>{metrics.remainingEvaluations} evaluations remaining</span>
+          <span>
+            {metrics.remainingEvaluations}{' '}
+            {metrics.remainingEvaluations === 1 ? 'evaluation' : 'evaluations'} remaining
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -87,7 +91,9 @@ export const JudgingProgressBar: React.FC<JudgingProgressBarProps> = ({
 
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#028051]" />
-          <span>{metrics.calibratedJudges}/{metrics.totalJudges} judges calibrated</span>
+          <span>
+            {metrics.calibratedJudges}/{metrics.totalJudges} judges calibrated
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5">

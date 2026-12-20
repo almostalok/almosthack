@@ -1,4 +1,5 @@
 'use client';
+import { share } from './score-share';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -83,25 +84,7 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({ ha
       aria-label="Judging Operations Workspace"
     >
       {error && <p role="alert">{error.message}</p>}
-      <form
-        className="flex flex-wrap gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          addJudge(String(new FormData(e.currentTarget).get('email')));
-        }}
-      >
-        <input
-          name="email"
-          aria-label="Judge email"
-          placeholder="Existing account email"
-          required
-          type="email"
-          className="p-2 rounded"
-        />
-        <button type="submit" className="bg-[#355C45] text-white rounded px-3">
-          Add event judge
-        </button>
-      </form>
+
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 
@@ -109,15 +92,14 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({ ha
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-                Judging Command Center
+                Judging
               </h1>
               <span className="text-xs font-mono font-bold bg-[#E2EBDD] text-[#274535] px-2.5 py-0.5 rounded-[6px] border border-[#B8CEB0]">
                 {metrics.totalJudges} Judges Active
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Monitor reviewer workloads, track evaluation progress, audit scoring rubrics, and
-              calibrate judging fairness.
+              Assign reviewers and check which projects still need scores.
             </p>
           </div>
 
@@ -145,6 +127,28 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({ ha
         </div>
       </div>
 
+      <details className="reportDetails">
+        <summary>Add a judge</summary>{' '}
+        <form
+          className="flex flex-wrap gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addJudge(String(new FormData(e.currentTarget).get('email')));
+          }}
+        >
+          <input
+            name="email"
+            aria-label="Judge email"
+            placeholder="Existing account email"
+            required
+            type="email"
+            className="p-2 rounded"
+          />
+          <button type="submit" className="bg-[#355C45] text-white rounded px-3">
+            Add event judge
+          </button>
+        </form>
+      </details>
       {/* Judging Progress Bar */}
       <JudgingProgressBar metrics={metrics} lifecycleState={lifecycleState} />
 
@@ -207,7 +211,7 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({ ha
                       Max: <strong>{c.maxScore} pts</strong>
                     </span>
                     <span className="font-bold text-[#028051] bg-[#E2EBDD] px-2 py-0.5 rounded">
-                      {Math.round(c.weight * 100)}% Weight
+                      {share(criteria, c)}% Weight
                     </span>
                   </div>
                 </div>

@@ -27,7 +27,7 @@ const cases = [
   ],
   ['Judge', 'Orbit AI', []],
   ['Admin', 'Open Build Collective', ['/organizations', '/hackathons']],
-  ['Second judge', 'Judge Evaluation Workspace', []],
+  ['Second judge', 'Project reviews', []],
 ];
 async function run() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -50,6 +50,10 @@ async function run() {
         await pick.click();
         await page.waitForURL((u) => !u.pathname.startsWith('/local-demo'));
         await page.waitForLoadState('networkidle');
+        if (role === 'Participant')
+          await page.locator('.workspaceTabs button').filter({ hasText: 'Submission' }).click();
+        if (role === 'Teammate')
+          await page.getByRole('button', { name: 'Review invitation' }).click();
         const body =
           (await page.locator('body').innerText()) +
           ' ' +

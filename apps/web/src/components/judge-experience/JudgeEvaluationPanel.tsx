@@ -1,19 +1,10 @@
 'use client';
+import { share } from '../judging/score-share';
 
 import React from 'react';
-import {
-  Sliders,
-  Save,
-  Send,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-} from 'lucide-react';
+import { Sliders, Save, Send, CheckCircle2, AlertCircle, HelpCircle } from 'lucide-react';
 import { Button } from '@almosthack/ui';
-import {
-  JudgingCriterionEntity,
-  JudgeAssignmentEntity,
-} from '@almosthack/types';
+import { JudgingCriterionEntity, JudgeAssignmentEntity } from '@almosthack/types';
 import { JudgeScoreState } from './judge-types';
 
 export interface JudgeEvaluationPanelProps {
@@ -53,9 +44,7 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
       <div className="flex items-center justify-between border-b border-[#DCDDD3] pb-3.5">
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-[#028051]" />
-          <h3 className="font-heading font-extrabold text-sm text-[#171914]">
-            Evaluation Rubric
-          </h3>
+          <h3 className="font-heading font-extrabold text-sm text-[#171914]">Evaluation Rubric</h3>
         </div>
 
         <div className="flex items-center gap-2">
@@ -79,7 +68,7 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
           const currentScore = scoresMap[c.id]?.score ?? 0;
           const currentComment = scoresMap[c.id]?.comment ?? '';
           const max = c.maxScore || 10;
-          const weightPercent = Math.round((c.weight || 1.0) * 100);
+          const weightPercent = share(criteria, c);
 
           return (
             <div
@@ -88,13 +77,9 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="font-heading font-extrabold text-xs text-[#171914]">
-                    {c.name}
-                  </h4>
+                  <h4 className="font-heading font-extrabold text-xs text-[#171914]">{c.name}</h4>
                   {c.description && (
-                    <p className="text-[11px] font-body text-[#6D7068] mt-0.5">
-                      {c.description}
-                    </p>
+                    <p className="text-[11px] font-body text-[#6D7068] mt-0.5">{c.description}</p>
                   )}
                 </div>
 
@@ -103,7 +88,7 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
                     {currentScore} / {max}
                   </span>
                   <span className="text-[10px] font-mono text-[#6D7068] block">
-                    Weight: {weightPercent}%
+                    {weightPercent}% of score
                   </span>
                 </div>
               </div>
@@ -121,9 +106,7 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
                   aria-valuemax={max}
                   aria-valuenow={currentScore}
                   aria-valuetext={`${currentScore} out of ${max} for ${c.name}`}
-                  onChange={(e) =>
-                    onScoreChange(c.id, parseFloat(e.target.value))
-                  }
+                  onChange={(e) => onScoreChange(c.id, parseFloat(e.target.value))}
                   className="w-full h-1.5 bg-[#DCDDD3] rounded-lg appearance-none cursor-pointer accent-[#028051] disabled:opacity-50"
                   aria-label={`Score for ${c.name}`}
                 />
@@ -150,10 +133,7 @@ export const JudgeEvaluationPanel: React.FC<JudgeEvaluationPanelProps> = ({
 
         {/* General Feedback Textarea */}
         <div className="space-y-1.5 text-xs font-mono">
-          <label
-            htmlFor="judge-feedback"
-            className="font-bold text-[#171914] block"
-          >
+          <label htmlFor="judge-feedback" className="font-bold text-[#171914] block">
             Constructive Feedback & Notes:
           </label>
           <textarea

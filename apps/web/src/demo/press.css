@@ -1,0 +1,571 @@
+body:has(.press) {
+  margin: 0;
+  background: #f3f2eb;
+}
+.press {
+  --ink: #191a1b;
+  --paper: #f3f2eb;
+  --line: #d3d3cb;
+  --pad: max(6vw, (100vw - 1290px)/2);
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.42 var(--font-dm-sans),
+    Arial,
+    sans-serif;
+  letter-spacing: -0.02em;
+  overflow: clip;
+  color-scheme: light;
+}
+.press * {
+  box-sizing: border-box;
+}
+.press :is(button, a, summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: none;
+  padding: 0;
+  background: none;
+  min-height: 44px;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.press :is(button, a):hover {
+  color: #6042c2;
+}
+.press :is(button, a, summary):focus-visible {
+  outline: 3px solid #8065ed;
+  outline-offset: 4px;
+}
+.press :is(h1, h2, h3) {
+  color: inherit;
+}
+.press :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.press svg:not(.engraving, .brand svg, .passBottom svg) {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.press .brand {
+  color: inherit;
+  font-size: 26px;
+}
+.press header,
+.press footer,
+.passTop,
+.passName,
+.passBottom,
+.press summary,
+.roleTray button > span,
+.sample > div,
+.passControls,
+.press .chapter button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.press header,
+.press footer {
+  margin: 0 var(--pad);
+  height: 90px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 550;
+  font-size: 15px;
+}
+.press header :is(nav, div),
+.printActions {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+}
+.press .solid {
+  border-radius: 9px;
+  background: var(--ink);
+  color: white;
+  padding: 0 20px;
+}
+.press .solid:hover {
+  background: #504090;
+  color: white;
+}
+.printHero,
+.walk,
+.press #faq {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 3vw;
+  padding: clamp(75px, 7vw, 125px) var(--pad);
+}
+.printHero {
+  min-height: min(840px, calc(100svh - 90px));
+  position: relative;
+}
+.press .caption,
+.passTop > span:last-child,
+.passBottom small,
+.roleTray button > span,
+.chapter small {
+  font:
+    500 12px/1.3 var(--font-ibm-plex-mono, 'Courier New'),
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+.caption i {
+  display: inline-block;
+  background: #8b6afa;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.press h1,
+.press h2 {
+  font-weight: 480;
+  font-size: clamp(62px, 6.7vw, 103px);
+  letter-spacing: -0.078em;
+  line-height: 1;
+  margin: 32px 0 24px;
+}
+.press h1 > span,
+.press h1 > span > span {
+  display: block;
+}
+.press h1 > span {
+  overflow: hidden;
+  padding: 0 7px 12px 12px;
+  margin: 0 0 -12px -12px;
+}
+.press em {
+  font:
+    italic 1.06em/1 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.07em;
+}
+.press p {
+  font-size: clamp(17px, 1.3vw, 21px);
+  color: #54554e;
+  max-width: 450px;
+  line-height: 1.55;
+}
+.printActions {
+  margin-top: 36px;
+  font-size: 16px;
+  font-weight: 550;
+}
+.printActions .solid {
+  height: 56px;
+  padding: 0 25px;
+  gap: 25px;
+}
+.stage {
+  display: grid;
+  justify-items: center;
+  gap: 54px;
+  padding-top: 26px;
+  perspective: 1100px;
+}
+.ticketStage {
+  width: min(26vw, 366px);
+  aspect-ratio: 0.76;
+  position: relative;
+}
+.shadowPass,
+.press .admit {
+  position: absolute;
+  inset: 0;
+  border-radius: 5%;
+  box-shadow:
+    0 16px 32px #28212426,
+    0 2px 4px #201d1420;
+  transform: rotate(-13deg);
+  background: #242427;
+}
+.shadowPass.second {
+  transform: rotate(-4deg);
+  background: #dff378;
+}
+.press .admit {
+  transform: rotate(8deg);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  padding: 7%;
+  overflow: hidden;
+  text-align: left;
+  color: #19191e;
+  container-type: inline-size;
+}
+.passTop .brand {
+  font-size: 7cqw;
+  gap: 5px;
+}
+.passTop .brand svg {
+  width: 10cqw;
+}
+.passTop > span:last-child,
+.passBottom small {
+  font-size: 3.4cqw;
+}
+.press .admit > .engraving {
+  width: 116%;
+  margin: 0 -8%;
+  min-height: 0;
+  flex: 1;
+}
+.passName {
+  font-size: 12.2cqw;
+  letter-spacing: -0.06em;
+  font-weight: 520;
+}
+.press .admit .passName svg {
+  width: 10cqw;
+  height: 10cqw;
+}
+.passBottom {
+  border-top: 1.5px dashed #1a191b85;
+  padding-top: 6%;
+  margin-top: 5%;
+  font-size: 5cqw;
+  font-weight: 600;
+  position: relative;
+}
+.passBottom small {
+  display: block;
+  margin-top: 4px;
+}
+.passBottom svg {
+  width: 28%;
+  max-width: 86px;
+}
+.passControls {
+  gap: 18px;
+  font-size: 14px;
+  position: relative;
+}
+.passControls span {
+  width: 155px;
+  text-align: center;
+}
+.passControls button {
+  width: 44px;
+  border: 1px solid #c8c8c1;
+  background: #f3f2ebcc;
+  backdrop-filter: blur(14px);
+  border-radius: 50%;
+}
+.press h2 {
+  font-size: clamp(52px, 5.5vw, 86px);
+  margin-bottom: 50px;
+}
+.walk {
+  background: #1b1c1e;
+  color: var(--paper);
+}
+.walk .caption {
+  color: #b7a9f6;
+}
+.chapter {
+  border-top: 1px solid #3c3c40;
+  max-width: 510px;
+}
+.press .chapter button {
+  width: 100%;
+  padding: 20px 0;
+  gap: 20px;
+  font-size: 23px;
+  color: #acadb2;
+  justify-content: flex-start;
+  letter-spacing: -0.035em;
+}
+.chapter button svg {
+  margin-left: auto;
+  opacity: 0;
+}
+.press .chapter button:is(:hover, [aria-expanded='true']) {
+  color: #c7b9ff;
+}
+.chapter [aria-expanded='true'] svg {
+  opacity: 1;
+}
+.press .chapter p {
+  padding: 0 5% 24px 37px;
+  font-size: 16px;
+  color: #d0d0d2;
+}
+.scene {
+  padding: 13% 10%;
+  border-radius: 22px;
+  background: #b4a2ff;
+  min-height: 490px;
+  display: grid;
+  align-items: center;
+  color: var(--ink);
+}
+.scene > div > button {
+  margin: 18px auto 0;
+  display: flex;
+  font-weight: 600;
+}
+.sample {
+  background: #222326;
+  color: #fff;
+  border-radius: 15px;
+  padding: 7%;
+  box-shadow: 0 12px 35px #1916224a;
+}
+.sample > div {
+  border-top: 1px solid #414146;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.sample > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+  color: #babac3;
+  font-size: 12px;
+}
+.sample .brand {
+  font-size: 17px;
+  color: white;
+}
+.sample .brand svg {
+  width: 22px;
+}
+.sample h3 {
+  margin: 1em 0;
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.sample strong,
+.sample span,
+.sample p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sample strong {
+  color: #dcf285;
+  font-weight: 500;
+}
+.sample b {
+  height: 5px;
+  background: #baabff;
+  border-radius: 4px;
+  transform-origin: left;
+}
+.press .sample p {
+  color: #c3c3c9;
+  font-size: 16px;
+  padding-bottom: 20px;
+}
+.press #roles {
+  padding: 100px var(--pad);
+}
+.roleTray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.roleTray button {
+  border-radius: 14px;
+  padding: 9%;
+  align-items: stretch;
+  flex-direction: column;
+  text-align: left;
+  font-size: 15px;
+  gap: 2px;
+}
+.press .roleTray button:hover {
+  color: #19191c;
+}
+.roleTray b {
+  font-weight: 520;
+  font-size: clamp(22px, 2.4vw, 38px);
+  letter-spacing: -0.055em;
+}
+.press #faq {
+  border-block: 1px solid var(--line);
+  align-items: start;
+  grid-template-columns: 1fr 1.5fr;
+}
+.press #faq h2 {
+  margin: 0;
+}
+.press summary {
+  font-size: 20px;
+  padding: 18px 0;
+  text-align: left;
+  letter-spacing: -0.03em;
+}
+.press details {
+  border-bottom: 1px solid var(--line);
+}
+.press details[open] svg {
+  transform: rotate(45deg);
+}
+.press details p {
+  font-size: 16px;
+  padding-bottom: 18px;
+}
+.press footer {
+  border: 0;
+  height: 120px;
+}
+@media (max-width: 950px) {
+  .press {
+    --pad: 4vw;
+  }
+  .printActions {
+    gap: 14px;
+    font-size: 14px;
+  }
+  .printActions .solid {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .scene {
+    padding: 9% 5%;
+  }
+  .ticketStage {
+    width: 31vw;
+  }
+  .press header nav {
+    gap: 14px;
+  }
+  .press h1 {
+    font-size: 6.9vw;
+  }
+}
+@media (max-width: 760px) {
+  .press {
+    --pad: 6vw;
+  }
+  .press header {
+    height: 72px;
+  }
+  .press header nav {
+    display: none;
+  }
+  .press header div {
+    gap: 14px;
+  }
+  .press header,
+  .press footer {
+    font-size: 14px;
+  }
+  .press header .solid {
+    padding: 0 11px;
+    gap: 5px;
+  }
+  .press .brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .press .brand svg {
+    width: 27px;
+  }
+  .printHero,
+  .walk,
+  .press #faq {
+    grid-template-columns: 100%;
+    gap: 40px;
+    padding-block: 55px;
+  }
+  .press h1 {
+    font-size: 12.6vw;
+    margin: 22px 0;
+  }
+  .printActions {
+    margin-top: 25px;
+    flex-wrap: wrap;
+  }
+  .printActions .solid {
+    height: 49px;
+  }
+  .ticketStage {
+    width: min(60vw, 290px);
+  }
+  .stage {
+    gap: 44px;
+  }
+  .passTop .brand {
+    font-size: 7cqw;
+  }
+  .passTop .brand svg {
+    width: 10cqw;
+  }
+  .press h2 {
+    font-size: 49px;
+    margin: 22px 0;
+  }
+  .scene {
+    min-height: 345px;
+  }
+  .press .chapter button {
+    font-size: 20px;
+  }
+  .sample > div,
+  .sample > div:first-child {
+    font-size: 12px;
+  }
+  .sample .brand {
+    font-size: 14px;
+  }
+  .sample .brand svg {
+    width: 16px;
+  }
+  .press #roles {
+    padding-block: 60px;
+  }
+  .roleTray {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .roleTray button {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .roleTray b {
+    font-size: 21px;
+  }
+  .press summary {
+    font-size: 18px;
+  }
+  .press footer {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .press footer button:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .press .ticketStage {
+    transform: none !important;
+  }
+  .press .admit {
+    transform: rotate(8deg) !important;
+  }
+}

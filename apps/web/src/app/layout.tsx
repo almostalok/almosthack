@@ -3,6 +3,7 @@ import './globals.css';
 import './palette.css';
 import '../demo/demo.css';
 import '../demo/stride.css';
+import '../demo/desk.css';
 import { AuthProvider, QueryProvider } from '../providers';
 import localFont from 'next/font/local';
 

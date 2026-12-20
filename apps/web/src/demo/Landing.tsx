@@ -1,67 +1,139 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import {
+  motion,
+  MotionConfig,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  AnimatePresence,
+} from 'framer-motion';
 import {
   ArrowUpRight,
   ArrowRight,
-  ChevronDown,
-  LayoutGrid,
-  Users,
-  Boxes,
-  FolderGit2,
-  Gavel,
-  Medal,
-  Bell,
-  Search,
+  ArrowDown,
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  GitBranch,
+  GitCommitHorizontal,
   Plus,
-  ShieldCheck,
-  Code2,
-  Rocket,
-  BarChart3,
 } from 'lucide-react';
 import { Brand } from './Brand';
-import { EventBoard } from './dashboard';
-import { initial, roles } from './model';
+import { Print } from './Print';
+import { roles, names } from './model';
+import './press.css';
 
-const pages = [
-  'Overview',
-  'Registrations',
-  'Teams',
-  'Submissions',
-  'Judging',
-  'Results',
-  'Analytics',
-];
+const passes = ['#b4a2ff', '#e2f778', '#f7ae77', '#92d9ce'];
+const verbs = ['Run an event', 'Join a team', 'Review projects', 'Manage access'];
+const steps = [
+  [
+    'Open registration',
+    'Set the dates and tracks. Review applications and help builders find a team.',
+    'Registrations',
+    0,
+  ],
+  [
+    'Submit a build',
+    'The team links its GitHub repository. Stride records the commit at submission so everyone reviews the same code.',
+    'Submissions',
+    1,
+  ],
+  [
+    'Review the work',
+    'Assign judges to projects. Each judge scores the same criteria and leaves feedback for the team.',
+    'Judging',
+    2,
+  ],
+  [
+    'Release results',
+    'Check the rankings before publication. Teams can then see feedback and share verifiable certificates.',
+    'Results',
+    0,
+  ],
+] as const;
 const faq = [
   [
-    'Can I try Stride without signing up?',
-    'Yes. Explore the dashboard and switch roles in the demo. Your changes stay in this browser. Sign in to work with shared events.',
+    'Can I try each role?',
+    'Yes. Choose an event pass to enter the demo. Switch roles from the top bar without losing your work.',
   ],
   [
-    'What happens when a team submits?',
-    'Stride records the commit on the linked repository’s default branch. Judges can use that snapshot to review the work as it stood at submission.',
+    'Where are demo changes saved?',
+    'This browser stores the sample events. Use Settings to reset them. Sign in to work with shared events.',
   ],
   [
-    'How do teams see their results?',
-    'Once the organizer publishes the rankings, teams can view their scores and feedback. Organizers can also issue certificates that participants can share.',
+    'Does the demo need my GitHub account?',
+    'No. The demo uses example repositories. In the connected app the team captain links a repository before final submission.',
+  ],
+  [
+    'When can teams see scores?',
+    'The organizer reviews and publishes the rankings. Participants can then open their score breakdown, feedback and any awards.',
   ],
 ];
-const descriptions = [
-  [
-    'Run the event',
-    'Set up tracks, manage registrations, assign judges and publish the final rankings.',
-  ],
-  [
-    'Build with your team',
-    'Invite teammates, link your GitHub repository and submit a project from one workspace.',
-  ],
-  [
-    'Score each project',
-    'Open your assignments, score against a shared rubric and leave useful feedback.',
-  ],
-  [
-    'Manage the organization',
-    'Review accounts, check events across your organization and follow changes in the audit log.',
-  ],
-];
+function Sample({ step }: { step: number }) {
+  return (
+    <div className="sample">
+      <div>
+        <Brand />
+        <span>Buildspace / {steps[step][2]}</span>
+      </div>
+      {step === 0 ? (
+        <>
+          <h3>Application received</h3>
+          <p>Mira Shah · Developer tools</p>
+          <div>
+            <span>Studio North</span>
+            <strong>
+              <Check /> Registered
+            </strong>
+          </div>
+        </>
+      ) : step === 1 ? (
+        <>
+          <h3>Orbit AI</h3>
+          <p>
+            <GitBranch /> studio-north / orbit
+          </p>
+          <div>
+            <span>
+              <GitCommitHorizontal /> 8c64a1f
+            </span>
+            <strong>
+              <Check /> Submitted
+            </strong>
+          </div>
+        </>
+      ) : step === 2 ? (
+        <>
+          <h3>Orbit AI</h3>
+          {['Innovation', 'Execution', 'Impact'].map((name, i) => (
+            <div key={i}>
+              <span>{name}</span>
+              <motion.b
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ delay: i * 0.08, duration: 0.4 }}
+                style={{ width: [42, 37, 42][i] + '%' }}
+              />
+              {[9, 8, 9][i]} / 10
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <h3>Final standings</h3>
+          {['Orbit AI', 'Civic Lens', 'Tidal'].map((name, i) => (
+            <div key={name}>
+              <span>
+                0{i + 1}　{name}
+              </span>
+              <strong>{[8.65, 8.4, 8.1][i]}</strong>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
 export function Landing({
   enter,
   offline,
@@ -69,129 +141,218 @@ export function Landing({
   enter: (i?: number, page?: string) => void;
   offline: boolean;
 }) {
-  const [event] = useState(() => initial().events[0]);
+  const [role, setRole] = useState(0),
+    [step, setStep] = useState(0);
+  const reduced = useReducedMotion();
+  const hero = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 36]);
   const jump = (id: string) =>
-    document
-      .getElementById(id)
-      ?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      });
-  const visit = (page: string) => enter(0, page);
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+  const cycle = (d: number) => setRole((r) => (r + d + roles.length) % roles.length);
   return (
-    <div className="ah landing">
-      <header className="st-head">
-        <Brand />
-        <div className="st-links">
-          <button onClick={() => jump('product')}>Product</button>
-          <button onClick={() => jump('roles')}>Roles</button>
-          <button onClick={() => jump('faq')}>FAQ</button>
-        </div>
-        <div className="row">
-          {!offline && <a href="/login">Sign in</a>}
-          {offline ? (
-            <button className="btn primary" onClick={() => enter()}>
-              Open demo <ArrowUpRight />
-            </button>
-          ) : (
-            <a className="btn primary" href="/register">
-              Get started <ArrowUpRight />
-            </a>
-          )}
-        </div>
-      </header>
-      <div className="st-hero">
-        <h1>
-          Hackathons, <em>in stride.</em>
-        </h1>
-        <p>
-          Bring teams, code and judging together. Run your entire hackathon from the first signup to
-          the final score.
-        </p>
-        <div className="row">
-          <button className="btn primary" onClick={() => enter()}>
-            Explore dashboard <ArrowRight />
-          </button>
-          <button className="btn" onClick={() => jump('roles')}>
-            Choose a role <ChevronDown />
-          </button>
-        </div>
-      </div>
-      <div className="st-glow">
-        <div id="product" className="st-product">
-          <div className="st-rail">
-            <Brand />
-            {[LayoutGrid, Users, Boxes, FolderGit2, Gavel, Medal, BarChart3].map((Icon, i) => (
-              <button key={i} onClick={() => visit(pages[i])}>
-                <Icon />
-                {pages[i]}
+    <MotionConfig reducedMotion="user">
+      <div className="press">
+        <header>
+          <Brand />
+          <nav>
+            <button onClick={() => jump('tour')}>How it works</button>
+            <button onClick={() => jump('roles')}>Roles</button>
+            <button onClick={() => jump('faq')}>FAQ</button>
+          </nav>
+          <div>
+            {!offline && <a href="/login">Sign in</a>}
+            {offline ? (
+              <button className="solid" onClick={() => enter()}>
+                Open demo <ArrowUpRight />
               </button>
-            ))}
-            <button className="st-person" onClick={() => enter(0, 'Profile')}>
-              <span>AM</span>Aarav Mehta
-            </button>
+            ) : (
+              <a className="solid" href="/register">
+                Get started <ArrowUpRight />
+              </a>
+            )}
           </div>
-          <div className="st-preview">
-            <div className="st-line">
-              <h2>Dashboard</h2>
-              <div className="st-capsule">
-                <button aria-label="Browse hackathons" onClick={() => visit('Hackathons')}>
-                  <Search />
+        </header>
+        <section ref={hero} className="printHero">
+          <div>
+            <div className="caption">
+              <i /> Hackathon management
+            </div>
+            <h1>
+              {['Run the event.', 'Make room', 'for the build.'].map((s, i) => (
+                <span key={s}>
+                  <motion.span
+                    initial={reduced ? false : { y: '105%' }}
+                    animate={{ y: 0 }}
+                    transition={{ delay: 0.06 * i, duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {i === 2 ? <em>{s}</em> : s}
+                  </motion.span>
+                </span>
+              ))}
+            </h1>
+            <p>
+              Bring teams, GitHub submissions and judging into one place. Take your hackathon from
+              first signup to final score.
+            </p>
+            <div className="printActions">
+              <button className="solid" onClick={() => enter()}>
+                Explore dashboard <ArrowRight />
+              </button>
+              <button onClick={() => jump('tour')}>
+                How it works <ArrowDown />
+              </button>
+            </div>
+          </div>
+          <div className="stage">
+            <motion.div
+              className="ticketStage"
+              style={{ y: reduced ? 0 : y }}
+              initial={reduced ? false : { rotate: -9, opacity: 0 }}
+              animate={{ rotate: 0, opacity: 1 }}
+              transition={{ duration: 0.65 }}
+            >
+              <div className="shadowPass" />
+              <div className="shadowPass second" />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.button
+                  key={role}
+                  className="admit"
+                  aria-label={'Enter demo as ' + roles[role]}
+                  style={{ backgroundColor: passes[role] }}
+                  onClick={() => enter(role)}
+                  initial={{ opacity: 0, rotate: 18, x: 65 }}
+                  animate={{ opacity: 1, rotate: 8, x: 0 }}
+                  exit={{ opacity: 0, x: -80, rotate: -15 }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  whileHover={{ rotate: 3, y: -10 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <span className="passTop">
+                    <Brand />
+                    <span>BS—26　/　0{role + 1}</span>
+                  </span>
+                  <Print variant={role} />
+                  <span className="passName">
+                    {roles[role]} <ArrowUpRight />
+                  </span>
+                  <span className="passBottom">
+                    <span>
+                      {names[role]}
+                      <small>Buildspace 2026</small>
+                    </span>
+                    <svg width="86" height="34" aria-hidden="true">
+                      {Array.from({ length: 26 }, (_, i) => (
+                        <rect
+                          key={i}
+                          x={i * 3.25}
+                          width={i % 4 === 1 ? 2.8 : i % 3 === 0 ? 2 : 1}
+                          height="34"
+                        />
+                      ))}
+                    </svg>
+                  </span>
+                </motion.button>
+              </AnimatePresence>
+            </motion.div>
+            <div className="passControls">
+              <button aria-label="Previous role" onClick={() => cycle(-1)}>
+                <ChevronLeft />
+              </button>
+              <span aria-live="polite">Try the {roles[role].toLowerCase()} pass</span>
+              <button aria-label="Next role" onClick={() => cycle(1)}>
+                <ChevronRight />
+              </button>
+            </div>
+          </div>
+        </section>
+        <section id="tour" className="walk">
+          <div>
+            <div className="caption">01　/　The workflow</div>
+            <h2>
+              One project,
+              <br />
+              <em>start to finish.</em>
+            </h2>
+            {steps.map(([title, description], i) => (
+              <div className="chapter" key={title}>
+                <button aria-expanded={i === step} onClick={() => setStep(i)}>
+                  <small>0{i + 1}</small>
+                  {title}
+                  <ArrowRight />
                 </button>
-                <button aria-label="View notifications" onClick={() => visit('Notifications')}>
-                  <Bell />
-                </button>
-                <button aria-label="View profile" onClick={() => visit('Profile')}>
-                  AM
-                </button>
+                {step === i && (
+                  <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                    {description}
+                  </motion.p>
+                )}
               </div>
-            </div>
-            <div className="st-line st-event">
-              <button onClick={() => visit('Hackathons')}>
-                {event.name} <ChevronDown />
-              </button>
-              <button className="st-jump" onClick={() => visit('Configuration')}>
-                Manage event <ArrowUpRight />
-              </button>
-            </div>
-            <EventBoard event={event} go={visit} />
+            ))}
           </div>
-        </div>
+          <div className="scene">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, y: 32, rotate: -4 }}
+              whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+              viewport={{ once: true }}
+            >
+              <Sample step={step} />
+              <button onClick={() => enter(steps[step][3], steps[step][2])}>
+                Explore {steps[step][2].toLowerCase()} <ArrowUpRight />
+              </button>
+            </motion.div>
+          </div>
+        </section>
+        <section id="roles">
+          <div className="caption">02　/　Choose a workspace</div>
+          <h2>
+            Find your <em>role.</em>
+          </h2>
+          <div className="roleTray">
+            {roles.map((name, i) => (
+              <motion.button
+                key={name}
+                style={{ backgroundColor: passes[i] }}
+                initial={{ y: 25, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.06 * i }}
+                whileHover={{ y: -9 }}
+                onClick={() => enter(i)}
+              >
+                <span>
+                  0{i + 1}
+                  <ArrowUpRight />
+                </span>
+                <Print variant={i} />
+                <b>{name}</b>
+                {verbs[i]}
+              </motion.button>
+            ))}
+          </div>
+        </section>
+        <section id="faq">
+          <h2>Questions</h2>
+          <div>
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <footer>
+          <Brand />
+          <button onClick={() => enter()}>
+            Open the demo <ArrowRight />
+          </button>
+          <button onClick={() => window.scrollTo({ top: 0 })}>Back to top ↑</button>
+        </footer>
       </div>
-      <section className="st-roles" id="roles">
-        <h2>One event, four perspectives.</h2>
-        <p>Pick a role to try it with sample projects. Switch at any time.</p>
-        <div>
-          {[Rocket, Code2, Gavel, ShieldCheck].map((Icon, i) => (
-            <button className="st-ticket" key={i} onClick={() => enter(i)}>
-              <span className="st-line">
-                <Icon />
-                {roles[i]} <ArrowUpRight />
-              </span>
-              <h3>{descriptions[i][0]}</h3>
-              <p>{descriptions[i][1]}</p>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="st-faq" id="faq">
-        <h2>Questions</h2>
-        <div>
-          {faq.map(([q, answer]) => (
-            <details key={q}>
-              <summary>
-                {q} <Plus />
-              </summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-      <footer className="st-line">
-        <Brand />
-        <button onClick={() => enter()}>
-          Open demo <ArrowUpRight />
-        </button>
-      </footer>
-    </div>
+    </MotionConfig>
   );
 }

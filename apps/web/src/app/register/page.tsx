@@ -1,4 +1,5 @@
 'use client';
+import { Print } from '../../demo/Print';
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -64,6 +65,7 @@ export default function RegisterPage() {
   if (isAuthLoading) return <div className="ah auth">Checking session…</div>;
   return (
     <main className="ah auth">
+      <Print variant={1} />
       <section className="panel">
         <Link href="/">
           <Brand />

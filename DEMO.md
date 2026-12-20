@@ -4,9 +4,9 @@ Open Stride-Demo.html directly in a modern browser, or run the Next.js web works
 
 ## Present in five minutes
 
-1. Choose Explore dashboard. Select a track to see its numbers in Summary. Open Analytics to change the registration period, then try Demo tour.
+1. Choose Explore dashboard. Open a flagged project from the review queue. Check the event timeline. Open Analytics to change the registration period, then try Demo tour.
 2. Join Buildspace as a participant. Register, create a team, connect the example repository and submit a project.
-3. Use the role menu to switch to Organizer. Open the new submission and clear its review. Switch to Judge to score it.
+3. Use the role menu to switch to Organizer. Open the new submission from the review queue or Submissions and clear its review. Switch to Judge to score it.
 4. For a quick finale, choose Score a project in Demo tour. Code for Good has one remaining evaluation. Review Orbit AI, enter three scores from 0 to 10 and feedback. Choose Publish results in the tour to approve and release the standings.
 5. Choose See the outcome to open Hack the City. Select a project for its weighted score and comments. Certificates supports printing or saving as PDF through your browser.
 6. Show Admin account controls. Use Settings → Reset demo to start over.

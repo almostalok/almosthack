@@ -1,6 +1,12 @@
 import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
-import { NotificationType, NotificationDeliveryStatus, PaginatedNotificationsResponseDto, NotificationEntity, NotificationPreferenceEntity } from '@almosthack/types';
+import {
+  NotificationType,
+  NotificationDeliveryStatus,
+  PaginatedNotificationsResponseDto,
+  NotificationEntity,
+  NotificationPreferenceEntity,
+} from '@almosthack/types';
 import { NotificationQueryDto, UpdateNotificationPreferenceDto } from './dto/notifications.dto';
 
 export interface CreateNotificationParams {
@@ -192,7 +198,9 @@ export class NotificationsService {
   async createNotification(params: CreateNotificationParams): Promise<NotificationEntity | null> {
     const allowed = await this.isNotificationAllowedByUser(params.userId, params.type);
     if (!allowed) {
-      this.logger.debug(`Notification type ${params.type} suppressed for user ${params.userId} by preferences`);
+      this.logger.debug(
+        `Notification type ${params.type} suppressed for user ${params.userId} by preferences`
+      );
       return null;
     }
 
@@ -201,7 +209,9 @@ export class NotificationsService {
         where: { idempotencyKey: params.idempotencyKey },
       });
       if (existing) {
-        this.logger.debug(`Notification with idempotency key ${params.idempotencyKey} already exists`);
+        this.logger.debug(
+          `Notification with idempotency key ${params.idempotencyKey} already exists`
+        );
         return existing as unknown as NotificationEntity;
       }
     }
@@ -235,7 +245,8 @@ export class NotificationsService {
   }
 
   async createBatchNotifications(
-    notifications: CreateNotificationParams[]
+    notifications: CreateNotificationParams[],
+    db: import('@prisma/client').Prisma.TransactionClient = this.prisma
   ): Promise<{ count: number }> {
     if (!notifications.length) {
       return { count: 0 };
@@ -243,7 +254,7 @@ export class NotificationsService {
 
     // Filter recipients against preferences
     const userIds = Array.from(new Set(notifications.map((n) => n.userId)));
-    const preferences = await this.prisma.notificationPreference.findMany({
+    const preferences = await db.notificationPreference.findMany({
       where: { userId: { in: userIds } },
     });
     const prefMap = new Map(preferences.map((p) => [p.userId, p]));
@@ -284,7 +295,7 @@ export class NotificationsService {
       idempotencyKey: n.idempotencyKey ?? null,
     }));
 
-    const result = await this.prisma.notification.createMany({
+    const result = await db.notification.createMany({
       data,
       skipDuplicates: true,
     });

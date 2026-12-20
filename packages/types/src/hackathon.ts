@@ -280,6 +280,8 @@ export interface ReorderChallengesInput {
 // ==========================================
 
 export enum ParticipantRegistrationStatus {
+  WAITLISTED = 'WAITLISTED',
+  REJECTED = 'REJECTED',
   REGISTERED = 'REGISTERED',
   WITHDRAWN = 'WITHDRAWN',
 }
@@ -380,6 +382,7 @@ export interface TeamInvitationEntity {
 }
 
 export interface TeamEntity {
+  locked?: boolean;
   id: string;
   hackathonId: string;
   name: string;

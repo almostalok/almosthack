@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
@@ -6,13 +7,18 @@ import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async queryAuditLogs(query: QueryAuditLogsDto, organizationId?: string) {
+  async queryAuditLogs(
+    query: QueryAuditLogsDto,
+    organizationId?: string,
+    actor?: { id: string; roles: string[] }
+  ) {
     const page = query.page || 1;
     const limit = query.limit || 20;
     const skip = (page - 1) * limit;
 
     const where: any = {};
 
+    if(query.hackathonId)where.AND=[{metadata:{path:['hackathonId'],equals:query.hackathonId}}]
     if (query.action) {
       where.action = query.action;
     }
@@ -29,6 +35,17 @@ export class AuditService {
       where.targetId = query.targetId;
     }
 
+    if (actor && !actor.roles.includes('ADMIN')) {
+      const memberships = await this.prisma.organizationMember.findMany({
+        where: { userId: actor.id, status: 'ACTIVE', role: { in: ['OWNER', 'ADMIN'] } },
+        select: { organizationId: true },
+      });
+      where.OR = memberships.map((m) => ({
+        metadata: { path: ['organizationId'], equals: m.organizationId },
+      }));
+      if (!memberships.length)
+        return { items: [], pagination: { page, limit, total: 0, totalPages: 1 } };
+    }
     if (organizationId) {
       where.metadata = {
         path: ['organizationId'],
@@ -67,7 +84,7 @@ export class AuditService {
     ]);
 
     return {
-      items,
+      items:items.map(row=>({...row,checksum:createHash('sha256').update(JSON.stringify({...row,actor:undefined})).digest('hex')})),
       pagination: {
         page,
         limit,

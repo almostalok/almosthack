@@ -50,7 +50,7 @@ export class JudgingService {
       where: {
         organizationId: hackathon.organizationId,
         userId,
-        status: 'ACTIVE',
+        status: 'ACTIVE', role:{in:['OWNER','ADMIN']},
       },
     });
 
@@ -121,7 +121,7 @@ export class JudgingService {
       where: {
         organizationId: hackathon.organizationId,
         userId,
-        status: 'ACTIVE',
+        status: 'ACTIVE', role:{in:['OWNER','ADMIN']},
       },
     });
 
@@ -180,7 +180,7 @@ export class JudgingService {
       where: {
         organizationId: submission.hackathon.organizationId,
         userId,
-        status: 'ACTIVE',
+        status: 'ACTIVE', role:{in:['OWNER','ADMIN']},
       },
     });
 
@@ -191,6 +191,7 @@ export class JudgingService {
       });
     }
 
+    if(submission.hackathon.judgingState==='CLOSED')throw new ConflictException('Judging is closed')
     // CONFLICT OF INTEREST GUARD: Judge cannot evaluate own team!
     const isTeamMember = submission.team.members.some((m) => m.userId === dto.judgeUserId);
     if (isTeamMember) {
@@ -200,6 +201,8 @@ export class JudgingService {
       });
     }
 
+    const previous=await this.prisma.judgeAssignment.findUnique({where:{submissionId_judgeUserId:{submissionId,judgeUserId:dto.judgeUserId}}})
+    if(previous)throw new ConflictException('Judge already assigned or recused.')
     const now = new Date();
 
     const [assignment] = await this.prisma.$transaction([
@@ -266,7 +269,7 @@ export class JudgingService {
       where: {
         organizationId: submission.hackathon.organizationId,
         userId,
-        status: 'ACTIVE',
+        status: 'ACTIVE', role:{in:['OWNER','ADMIN']},
       },
     });
 
@@ -373,7 +376,7 @@ export class JudgingService {
       where: {
         organizationId: assignment.hackathon.organizationId,
         userId,
-        status: 'ACTIVE',
+        status: 'ACTIVE', role:{in:['OWNER','ADMIN']},
       },
     });
 
@@ -440,6 +443,7 @@ export class JudgingService {
       });
     }
 
+    if(assignment.submission.hackathon?.judgingState && assignment.submission.hackathon.judgingState!=='OPEN')throw new ConflictException('Judging is not open')
     // COI double-check
     const isTeamMember = assignment.submission.team.members.some((m) => m.userId === judgeUserId);
     if (isTeamMember) {

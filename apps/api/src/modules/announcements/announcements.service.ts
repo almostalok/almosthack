@@ -30,7 +30,43 @@ export class AnnouncementsService {
     private readonly notificationsService: NotificationsService
   ) {}
 
-  private async verifyOrganizerAccess(hackathonId: string, userId: string): Promise<{ organizationId: string }> {
+  private timer?: ReturnType<typeof setInterval>;
+  private busy = false;
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test') return;
+    const run = () =>
+      this.publishDue().catch(() => this.logger.error('Unable to poll scheduled announcements'));
+    this.timer = setInterval(run, 30000);
+    this.timer.unref();
+    void run();
+  }
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+  async publishDue() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const rows = await this.prisma.announcement.findMany({
+        where: { status: 'SCHEDULED', scheduledAt: { lte: new Date() } },
+        select: { id: true, hackathonId: true },
+        orderBy: { scheduledAt: 'asc' },
+        take: 100,
+      });
+      for (const a of rows)
+        try {
+          await this.publishAnnouncement(a.hackathonId, a.id);
+        } catch {
+          this.logger.warn('Announcement pending retry: ' + a.id);
+        }
+    } finally {
+      this.busy = false;
+    }
+  }
+  private async verifyOrganizerAccess(
+    hackathonId: string,
+    userId: string
+  ): Promise<{ organizationId: string }> {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
       include: { organization: true },
@@ -62,7 +98,9 @@ export class AnnouncementsService {
       (orgMember.role === 'OWNER' || orgMember.role === 'ADMIN');
 
     if (!isGlobalAdmin && !isOrgAdmin) {
-      throw new ForbiddenException('You must be an organizer of this hackathon to perform this action');
+      throw new ForbiddenException(
+        'You must be an organizer of this hackathon to perform this action'
+      );
     }
 
     return { organizationId: hackathon.organizationId };
@@ -202,7 +240,9 @@ export class AnnouncementsService {
     });
 
     if (!announcement || announcement.hackathonId !== hackathonId) {
-      throw new NotFoundException(`Announcement with ID ${announcementId} not found in this hackathon`);
+      throw new NotFoundException(
+        `Announcement with ID ${announcementId} not found in this hackathon`
+      );
     }
 
     if (announcement.status !== AnnouncementStatus.PUBLISHED) {
@@ -228,7 +268,10 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with ID ${announcementId} not found`);
     }
 
-    if (existing.status === AnnouncementStatus.PUBLISHED || existing.status === AnnouncementStatus.CANCELLED) {
+    if (
+      existing.status === AnnouncementStatus.PUBLISHED ||
+      existing.status === AnnouncementStatus.CANCELLED
+    ) {
       throw new ConflictException(`Cannot edit an announcement with status ${existing.status}`);
     }
 
@@ -248,7 +291,7 @@ export class AnnouncementsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.announcement.update({
-        where: { id: announcementId },
+        where: { id: announcementId, version: existing.version, status: existing.status },
         data: {
           ...(dto.title && { title: dto.title.trim() }),
           ...(dto.body && { body: dto.body.trim() }),
@@ -296,7 +339,10 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with ID ${announcementId} not found`);
     }
 
-    if (existing.status !== AnnouncementStatus.DRAFT && existing.status !== AnnouncementStatus.SCHEDULED) {
+    if (
+      existing.status !== AnnouncementStatus.DRAFT &&
+      existing.status !== AnnouncementStatus.SCHEDULED
+    ) {
       throw new ConflictException(`Only draft or scheduled announcements can be scheduled`);
     }
 
@@ -316,7 +362,7 @@ export class AnnouncementsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.announcement.update({
-        where: { id: announcementId },
+        where: { id: announcementId, version: existing.version, status: existing.status },
         data: {
           status: AnnouncementStatus.SCHEDULED,
           scheduledAt: scheduledDate,
@@ -360,7 +406,10 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with ID ${announcementId} not found`);
     }
 
-    if (existing.status !== AnnouncementStatus.SCHEDULED && existing.status !== AnnouncementStatus.DRAFT) {
+    if (
+      existing.status !== AnnouncementStatus.SCHEDULED &&
+      existing.status !== AnnouncementStatus.DRAFT
+    ) {
       throw new ConflictException(`Only draft or scheduled announcements can be cancelled`);
     }
 
@@ -371,7 +420,7 @@ export class AnnouncementsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.announcement.update({
-        where: { id: announcementId },
+        where: { id: announcementId, version: existing.version, status: existing.status },
         data: {
           status: AnnouncementStatus.CANCELLED,
           cancelledAt: new Date(),
@@ -402,9 +451,9 @@ export class AnnouncementsService {
   async resolveRecipients(
     hackathonId: string,
     recipientScope: AnnouncementRecipientScope,
-    targetTrackId?: string | null
+    targetTrackId?: string | null, db:import("@prisma/client").Prisma.TransactionClient=this.prisma
   ): Promise<string[]> {
-    const hackathon = await this.prisma.hackathon.findUnique({
+    const hackathon = await db.hackathon.findUnique({
       where: { id: hackathonId },
     });
 
@@ -416,7 +465,7 @@ export class AnnouncementsService {
 
     switch (recipientScope) {
       case AnnouncementRecipientScope.ALL_PARTICIPANTS: {
-        const registrations = await this.prisma.participantRegistration.findMany({
+        const registrations = await db.participantRegistration.findMany({
           where: {
             hackathonId,
             status: 'REGISTERED',
@@ -425,7 +474,7 @@ export class AnnouncementsService {
         });
         registrations.forEach((r) => recipientSet.add(r.userId));
 
-        const teamMembers = await this.prisma.teamMember.findMany({
+        const teamMembers = await db.teamMember.findMany({
           where: {
             status: 'ACTIVE',
             team: {
@@ -440,7 +489,7 @@ export class AnnouncementsService {
       }
 
       case AnnouncementRecipientScope.ALL_TEAMS: {
-        const teamMembers = await this.prisma.teamMember.findMany({
+        const teamMembers = await db.teamMember.findMany({
           where: {
             status: 'ACTIVE',
             team: {
@@ -455,7 +504,7 @@ export class AnnouncementsService {
       }
 
       case AnnouncementRecipientScope.ALL_ORGANIZERS: {
-        const orgMembers = await this.prisma.organizationMember.findMany({
+        const orgMembers = await db.organizationMember.findMany({
           where: {
             organizationId: hackathon.organizationId,
             status: 'ACTIVE',
@@ -468,7 +517,7 @@ export class AnnouncementsService {
       }
 
       case AnnouncementRecipientScope.ALL_JUDGES: {
-        const judgeAssignments = await this.prisma.judgeAssignment.findMany({
+        const judgeAssignments = await db.judgeAssignment.findMany({
           where: {
             hackathonId,
             status: { not: 'REVOKED' },
@@ -481,7 +530,7 @@ export class AnnouncementsService {
 
       case AnnouncementRecipientScope.TRACK: {
         if (targetTrackId) {
-          const trackRegistrations = await this.prisma.participantRegistration.findMany({
+          const trackRegistrations = await db.participantRegistration.findMany({
             where: {
               hackathonId,
               trackId: targetTrackId,
@@ -491,7 +540,7 @@ export class AnnouncementsService {
           });
           trackRegistrations.forEach((r) => recipientSet.add(r.userId));
 
-          const trackSubmissions = await this.prisma.submission.findMany({
+          const trackSubmissions = await db.submission.findMany({
             where: {
               hackathonId,
               trackId: targetTrackId,
@@ -551,11 +600,18 @@ export class AnnouncementsService {
         })
       : null;
 
+    if (
+      !authorId &&
+      (existing.status !== AnnouncementStatus.SCHEDULED ||
+        !existing.scheduledAt ||
+        existing.scheduledAt > new Date())
+    )
+      throw new ConflictException('Announcement is not due');
     const publishedAt = new Date();
 
     const published = await this.prisma.$transaction(async (tx) => {
       const result = await tx.announcement.update({
-        where: { id: announcementId },
+        where: { id: announcementId, version: existing.version, status: existing.status },
         data: {
           status: AnnouncementStatus.PUBLISHED,
           publishedAt,
@@ -579,35 +635,34 @@ export class AnnouncementsService {
         },
       });
 
+      // Resolve recipients and generate in-app notifications
+      const recipientUserIds = await this.resolveRecipients(
+        hackathonId,
+        existing.recipientScope as AnnouncementRecipientScope,
+        existing.targetTrackId,tx
+      );
+
+      if (recipientUserIds.length > 0) {
+        const notifications = recipientUserIds.map((recipientId) => ({
+          userId: recipientId,
+          organizationId: existing.organizationId,
+          hackathonId,
+          type: NotificationType.ANNOUNCEMENT,
+          title: existing.title,
+          body: existing.body,
+          metadata: {
+            announcementId: existing.id,
+            recipientScope: existing.recipientScope,
+            targetTrackId: existing.targetTrackId,
+          },
+          idempotencyKey: `announcement_${existing.id}_${recipientId}`,
+        }));
+
+        await this.notificationsService.createBatchNotifications(notifications, tx);
+      }
+
       return result;
     });
-
-    // Resolve recipients and generate in-app notifications
-    const recipientUserIds = await this.resolveRecipients(
-      hackathonId,
-      existing.recipientScope as AnnouncementRecipientScope,
-      existing.targetTrackId
-    );
-
-    if (recipientUserIds.length > 0) {
-      const notifications = recipientUserIds.map((recipientId) => ({
-        userId: recipientId,
-        organizationId: existing.organizationId,
-        hackathonId,
-        type: NotificationType.ANNOUNCEMENT,
-        title: existing.title,
-        body: existing.body,
-        metadata: {
-          announcementId: existing.id,
-          recipientScope: existing.recipientScope,
-          targetTrackId: existing.targetTrackId,
-        },
-        idempotencyKey: `announcement_${existing.id}_${recipientId}`,
-      }));
-
-      await this.notificationsService.createBatchNotifications(notifications);
-    }
-
     return published as unknown as AnnouncementEntity;
   }
 }

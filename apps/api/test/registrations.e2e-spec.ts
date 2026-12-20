@@ -346,6 +346,13 @@ describe('Participant Registration Domain & Concurrency E2E (S2-04)', () => {
   // 1. AUTHENTICATION & ACCESS GATES
   // ====================================================
   describe('1. Authentication & Security Gates', () => {
+    it('shows only open public events for discovery', async () => {
+      const res = await request(app.getHttpServer()).get('/api/v1/hackathons/discover')
+        .set('Cookie', cookieStudent).expect(200);
+      const ids = res.body.data.map((event: {id:string}) => event.id);
+      expect(ids).toContain(hackathonId);
+      expect(ids).not.toContain(otherHackathonId);
+    });
     it('should reject unauthenticated registration attempt with 401 Unauthorized', async () => {
       const res = await request(app.getHttpServer())
         .post(`/api/v1/hackathons/${hackathonId}/registration`)
@@ -564,6 +571,20 @@ describe('Participant Registration Domain & Concurrency E2E (S2-04)', () => {
 
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('ALREADY_WITHDRAWN');
+    });
+
+    it('preserves organizer decisions when the participant retries registration', async () => {
+      const where = {hackathonId_userId:{hackathonId,userId:studentUserId}};
+      try {
+        for(const status of ['WAITLISTED','REJECTED'] as const){
+          await prisma.participantRegistration.update({where,data:{status}});
+          await request(app.getHttpServer()).post(`/api/v1/hackathons/${hackathonId}/registration`)
+            .set('Cookie',cookieStudent).send({}).expect(403);
+          expect((await prisma.participantRegistration.findUniqueOrThrow({where})).status).toBe(status);
+        }
+      } finally {
+        await prisma.participantRegistration.update({where,data:{status:'WITHDRAWN'}});
+      }
     });
 
     it('should allow re-registering / reactivating a withdrawn registration during open window', async () => {

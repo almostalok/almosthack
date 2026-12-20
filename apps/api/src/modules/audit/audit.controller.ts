@@ -1,3 +1,4 @@
+import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth } from '@nestjs/swagger';
 import { AuditService } from './audit.service';
@@ -20,7 +21,7 @@ export class AuditController {
   @ApiResponse({ status: 200, description: 'Audit log entries matching query filters' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
-  async getAuditLogs(@Query() query: QueryAuditLogsDto) {
-    return this.auditService.queryAuditLogs(query);
+  async getAuditLogs(@CurrentUser() actor: CurrentUserPayload, @Query() query: QueryAuditLogsDto) {
+    return this.auditService.queryAuditLogs(query, undefined, actor);
   }
 }

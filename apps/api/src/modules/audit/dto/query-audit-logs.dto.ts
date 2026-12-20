@@ -22,6 +22,7 @@ export class QueryAuditLogsDto {
   @IsOptional()
   @IsString()
   action?: string;
+  @IsOptional() @IsString() hackathonId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -17,6 +17,8 @@ enum RoleName {
 }
 
 model User {
+  eventPanel EventJudge[]
+  certificates Certificate[]
   id             String     @id @default(uuid())
   email          String     @unique
   name           String
@@ -142,6 +144,8 @@ enum HackathonVisibility {
 }
 
 model Hackathon {
+  panel EventJudge[]
+  judgingState String @default("OPEN")
   id                   String              @id @default(uuid())
   organizationId       String
   name                 String
@@ -302,6 +306,8 @@ model HackathonChallenge {
 }
 
 enum ParticipantRegistrationStatus {
+  REJECTED
+  WAITLISTED
   REGISTERED
   WITHDRAWN
 }
@@ -354,6 +360,7 @@ enum TeamInvitationStatus {
 }
 
 model Team {
+  locked Boolean @default(false)
   id              String       @id @default(uuid())
   hackathonId     String
   name            String
@@ -865,6 +872,7 @@ model ResultSet {
 }
 
 model ResultEntry {
+  certificates Certificate[]
   id                String                  @id @default(uuid())
   resultSetId       String
   teamId            String
@@ -1008,6 +1016,33 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+model Certificate {
+ id String @id @default(uuid())
+ entryId String
+ userId String
+ verificationId String @unique @default(uuid())
+ issuedAt DateTime @default(now())
+ revokedAt DateTime?
+ reason String?
+ participantName String
+ teamName String
+ hackathonName String
+ title String
+ type String
+ entry ResultEntry @relation(fields:[entryId], references:[id], onDelete:Cascade)
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@unique([entryId,userId])
+ @@index([userId])
+ @@map("certificates")
+}
+model EventJudge {
+ hackathonId String
+ userId String
+ hackathon Hackathon @relation(fields:[hackathonId],references:[id],onDelete:Cascade)
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@id([hackathonId,userId])
+ @@map("event_judges")
 }
 
 

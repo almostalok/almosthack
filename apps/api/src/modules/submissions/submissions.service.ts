@@ -130,7 +130,11 @@ export class SubmissionsService {
       where: { hackathonId_teamId: { hackathonId: team.hackathonId, teamId } },
     });
 
-    if (existing && (existing.status === PrismaSubmissionStatus.FINALIZED || existing.status === PrismaSubmissionStatus.SUBMITTED)) {
+    if (
+      existing &&
+      (existing.status === PrismaSubmissionStatus.FINALIZED ||
+        existing.status === PrismaSubmissionStatus.SUBMITTED)
+    ) {
       throw new ConflictException({
         code: 'SUBMISSION_ALREADY_FINALIZED',
         message: 'Your team has already finalized a submission for this hackathon.',
@@ -222,7 +226,10 @@ export class SubmissionsService {
       });
     }
 
-    if (submission.status === PrismaSubmissionStatus.FINALIZED || submission.status === PrismaSubmissionStatus.SUBMITTED) {
+    if (
+      submission.status === PrismaSubmissionStatus.FINALIZED ||
+      submission.status === PrismaSubmissionStatus.SUBMITTED
+    ) {
       return this.formatSubmission(submission); // Idempotent success
     }
 
@@ -256,12 +263,13 @@ export class SubmissionsService {
     let defaultBranch = activeRepo.defaultBranch || 'main';
 
     try {
-      const captain = submission.team.members.find((m) => m.role === 'CAPTAIN') || submission.team.members[0];
+      const captain =
+        submission.team.members.find((m) => m.role === 'CAPTAIN') || submission.team.members[0];
       const githubAccount = await this.prisma.gitHubAccount.findUnique({
         where: { userId: captain.userId },
       });
 
-      if (githubAccount) {
+      if (githubAccount && !githubAccount.revokedAt) {
         const rawToken = this.credentialService.decryptToken(githubAccount.accessTokenEncrypted);
         const ghRepo = await this.githubProvider.getRepository(
           rawToken,
@@ -270,26 +278,16 @@ export class SubmissionsService {
         );
         defaultBranch = ghRepo.default_branch || defaultBranch;
 
-        // Query default branch HEAD commit
-        const res = await fetch(
-          `https://api.github.com/repos/${encodeURIComponent(activeRepo.ownerLogin)}/${encodeURIComponent(activeRepo.repositoryName)}/commits/${encodeURIComponent(defaultBranch)}`,
-          {
-            headers: {
-              Accept: 'application/vnd.github.v3+json',
-              Authorization: `Bearer ${rawToken}`,
-              'User-Agent': 'AlmostHack-App',
-            },
-          }
-        );
-        if (res.ok) {
-          const commitData = (await res.json()) as any;
-          commitSha = commitData.sha || null;
+        if (String(ghRepo.id) === activeRepo.providerRepositoryId) {
+          commitSha = ghRepo.localHead ?? await this.githubProvider.getBranchHead(rawToken, activeRepo.providerRepositoryId, defaultBranch);
         }
       }
     } catch (err: any) {
       this.logger.warn(`GitHub snapshot commit SHA fetch failed: ${err.message}`);
     }
 
+    if (!commitSha || !/^[a-f0-9]{40}$/i.test(commitSha))
+      throw new BadRequestException('Unable to capture the commit. Reconnect GitHub and retry.');
     const [finalized] = await this.prisma.$transaction([
       this.prisma.submission.update({
         where: { id: submissionId },
@@ -302,6 +300,7 @@ export class SubmissionsService {
           submittedAt: now,
           finalizedAt: now,
         },
+        include: { repository: true },
       }),
       this.prisma.auditLog.create({
         data: {
@@ -463,7 +462,10 @@ export class SubmissionsService {
     return this.formatSubmission(submission);
   }
 
-  public async getHackathonSubmissions(hackathonId: string, userId: string): Promise<SubmissionEntity[]> {
+  public async getHackathonSubmissions(
+    hackathonId: string,
+    userId: string
+  ): Promise<SubmissionEntity[]> {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
     });
@@ -518,11 +520,17 @@ export class SubmissionsService {
       documentationUrl: sub.documentationUrl,
       commitSha: sub.commitSha,
       snapshotBranch: sub.snapshotBranch,
-      snapshotCapturedAt: sub.snapshotCapturedAt instanceof Date ? sub.snapshotCapturedAt.toISOString() : sub.snapshotCapturedAt,
+      snapshotCapturedAt:
+        sub.snapshotCapturedAt instanceof Date
+          ? sub.snapshotCapturedAt.toISOString()
+          : sub.snapshotCapturedAt,
       status: sub.status as SubmissionStatus,
-      submittedAt: sub.submittedAt instanceof Date ? sub.submittedAt.toISOString() : sub.submittedAt,
-      finalizedAt: sub.finalizedAt instanceof Date ? sub.finalizedAt.toISOString() : sub.finalizedAt,
-      withdrawnAt: sub.withdrawnAt instanceof Date ? sub.withdrawnAt.toISOString() : sub.withdrawnAt,
+      submittedAt:
+        sub.submittedAt instanceof Date ? sub.submittedAt.toISOString() : sub.submittedAt,
+      finalizedAt:
+        sub.finalizedAt instanceof Date ? sub.finalizedAt.toISOString() : sub.finalizedAt,
+      withdrawnAt:
+        sub.withdrawnAt instanceof Date ? sub.withdrawnAt.toISOString() : sub.withdrawnAt,
       createdAt: sub.createdAt instanceof Date ? sub.createdAt.toISOString() : sub.createdAt,
       updatedAt: sub.updatedAt instanceof Date ? sub.updatedAt.toISOString() : sub.updatedAt,
       team: sub.team

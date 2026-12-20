@@ -69,6 +69,14 @@ import {
 export class HackathonsController {
   constructor(private readonly hackathonsService: HackathonsService) {}
 
+  @Get('hackathons/discover')
+  discover(@CurrentUser('id') userId: string) {
+    return this.hackathonsService.discoverEvents(userId);
+  }
+
+ @Get('hackathons')
+ async registeredEvents(@CurrentUser('id') userId:string){return this.hackathonsService.registeredEvents(userId)}
+
   /**
    * POST /api/v1/organizations/:organizationId/hackathons
    * Creates a new hackathon scoped under an organization.

@@ -14,6 +14,8 @@ import { RedisHealthIndicator } from '../src/infrastructure/redis/redis.health';
 import { QueueService } from '../src/infrastructure/queue/queue.service';
 import { GitHubProviderService } from '../src/modules/repositories/github-provider.service';
 
+import { GitHubCredentialService } from '../src/modules/repositories/github-credential.service';
+
 describe('Submissions E2E (S3)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -35,6 +37,7 @@ describe('Submissions E2E (S3)', () => {
 
   beforeAll(async () => {
     mockGitHubProvider = {
+      getBranchHead: jest.fn().mockResolvedValue('a'.repeat(40)),
       getRepository: jest.fn().mockResolvedValue({
         id: 123456,
         name: 'test-team-repo',
@@ -52,7 +55,9 @@ describe('Submissions E2E (S3)', () => {
       .overrideProvider(QueueService)
       .useValue({
         addJob: jest.fn().mockResolvedValue(true),
-        getQueueStats: jest.fn().mockResolvedValue({ waiting: 0, active: 0, completed: 0, failed: 0 }),
+        getQueueStats: jest
+          .fn()
+          .mockResolvedValue({ waiting: 0, active: 0, completed: 0, failed: 0 }),
       })
       .overrideProvider(GitHubProviderService)
       .useValue(mockGitHubProvider)
@@ -246,7 +251,26 @@ describe('Submissions E2E (S3)', () => {
   });
 
   describe('POST /api/v1/submissions/:submissionId/finalize', () => {
+    it('keeps the draft editable until a linked GitHub account can capture the commit', async () => {
+      await request(app.getHttpServer())
+        .post(`/api/v1/submissions/${createdSubmissionId}/finalize`)
+        .set('Cookie', [captainCookie])
+        .send({})
+        .expect(400);
+      expect(
+        (await prisma.submission.findUniqueOrThrow({ where: { id: createdSubmissionId } })).status
+      ).toBe('DRAFT');
+    });
+
     it('should finalize submission and capture repository state (200/201)', async () => {
+      await prisma.gitHubAccount.create({
+        data: {
+          userId: captainUserId,
+          githubUserId: 'test-' + captainUserId,
+          githubUsername: 'captaingithub',
+          accessTokenEncrypted: app.get(GitHubCredentialService).encryptToken('fixture-token'),
+        },
+      });
       const res = await request(app.getHttpServer())
         .post(`/api/v1/submissions/${createdSubmissionId}/finalize`)
         .set('Cookie', [captainCookie])
@@ -256,6 +280,7 @@ describe('Submissions E2E (S3)', () => {
       expect(res.body.data.status).toBe('FINALIZED');
       expect(res.body.data.finalizedAt).toBeDefined();
       expect(res.body.data.repository).toBeDefined();
+      expect(res.body.data.commitSha).toBe('a'.repeat(40));
     });
 
     it('should prevent creating/updating draft after finalization (409 Conflict)', async () => {

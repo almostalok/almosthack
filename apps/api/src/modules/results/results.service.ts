@@ -37,7 +37,10 @@ export class ResultsService {
   /**
    * Helper to verify caller is an active Organizer/Owner/Admin of the hackathon's organization.
    */
-  private async assertOrganizerAccess(hackathonId: string, userId: string): Promise<{
+  public async assertOrganizerAccess(
+    hackathonId: string,
+    userId: string
+  ): Promise<{
     hackathonId: string;
     organizationId: string;
     hackathonName: string;
@@ -59,6 +62,7 @@ export class ResultsService {
         organizationId: hackathon.organizationId,
         userId,
         status: 'ACTIVE',
+        role: { in: ['ADMIN', 'OWNER'] },
       },
     });
 
@@ -91,7 +95,13 @@ export class ResultsService {
     const submissions = await this.prisma.submission.findMany({
       where: {
         hackathonId,
-        status: { in: [SubmissionStatus.SUBMITTED, SubmissionStatus.UNDER_REVIEW, SubmissionStatus.FINALIZED] },
+        status: {
+          in: [
+            SubmissionStatus.SUBMITTED,
+            SubmissionStatus.UNDER_REVIEW,
+            SubmissionStatus.FINALIZED,
+          ],
+        },
       },
       include: {
         evaluations: {
@@ -164,7 +174,13 @@ export class ResultsService {
     const submissions = await this.prisma.submission.findMany({
       where: {
         hackathonId,
-        status: { in: [SubmissionStatus.SUBMITTED, SubmissionStatus.UNDER_REVIEW, SubmissionStatus.FINALIZED] },
+        status: {
+          in: [
+            SubmissionStatus.SUBMITTED,
+            SubmissionStatus.UNDER_REVIEW,
+            SubmissionStatus.FINALIZED,
+          ],
+        },
       },
       include: {
         team: true,
@@ -197,11 +213,18 @@ export class ResultsService {
     // Incomplete Judging Validation
     for (const sub of submissions) {
       const submittedEvals = sub.assignments
-        .filter((a) => a.status !== 'REVOKED' && a.evaluation && a.evaluation.status === PrismaEvaluationStatus.SUBMITTED)
+        .filter(
+          (a) =>
+            a.status !== 'REVOKED' &&
+            a.evaluation &&
+            a.evaluation.status === PrismaEvaluationStatus.SUBMITTED
+        )
         .map((a) => a.evaluation!);
 
       const pendingAssignments = sub.assignments.filter(
-        (a) => a.status !== 'REVOKED' && (!a.evaluation || a.evaluation.status !== PrismaEvaluationStatus.SUBMITTED)
+        (a) =>
+          a.status !== 'REVOKED' &&
+          (!a.evaluation || a.evaluation.status !== PrismaEvaluationStatus.SUBMITTED)
       );
 
       // Rule: Each submission must have at least one finalized evaluation and no dangling pending assignments
@@ -239,7 +262,12 @@ export class ResultsService {
 
     for (const sub of submissions) {
       const submittedEvals = sub.assignments
-        .filter((a) => a.status !== 'REVOKED' && a.evaluation && a.evaluation.status === PrismaEvaluationStatus.SUBMITTED)
+        .filter(
+          (a) =>
+            a.status !== 'REVOKED' &&
+            a.evaluation &&
+            a.evaluation.status === PrismaEvaluationStatus.SUBMITTED
+        )
         .map((a) => a.evaluation!);
 
       let totalPercentageSum = 0;
@@ -258,7 +286,10 @@ export class ResultsService {
           if (crit) {
             evalWeightedSum += sc.score * crit.weight;
             rawCriterionSum += sc.score;
-            criterionScoreSums.set(sc.criterionId, (criterionScoreSums.get(sc.criterionId) || 0) + sc.score);
+            criterionScoreSums.set(
+              sc.criterionId,
+              (criterionScoreSums.get(sc.criterionId) || 0) + sc.score
+            );
           }
         }
 
@@ -274,7 +305,8 @@ export class ResultsService {
       // Build criteria score breakdown
       const criteriaBreakdown = criteria.map((c) => {
         const totalScoreForCrit = criterionScoreSums.get(c.id) || 0;
-        const avgScore = judgeCount > 0 ? Math.round((totalScoreForCrit / judgeCount) * 10000) / 10000 : 0;
+        const avgScore =
+          judgeCount > 0 ? Math.round((totalScoreForCrit / judgeCount) * 10000) / 10000 : 0;
         return {
           criterionId: c.id,
           criterionName: c.name,
@@ -295,17 +327,23 @@ export class ResultsService {
       // Source findings represent cases where this submission is the suspect copier.
       const sourceFindings = sub.sourceFindings || [];
       const hasConfirmedViolation = sourceFindings.some(
-        (f) => f.status === IntegrityFindingStatus.CONFIRMED && (f.severity === IntegritySeverity.HIGH || f.similarity >= 0.7)
+        (f) =>
+          f.status === IntegrityFindingStatus.CONFIRMED &&
+          (f.severity === IntegritySeverity.HIGH || f.similarity >= 0.7)
       );
       const hasPendingReview = sourceFindings.some(
-        (f) => f.status === IntegrityFindingStatus.OPEN || f.status === IntegrityFindingStatus.UNDER_REVIEW
+        (f) =>
+          f.status === IntegrityFindingStatus.OPEN ||
+          f.status === IntegrityFindingStatus.UNDER_REVIEW
       );
 
       let eligibilityStatus: ResultEligibilityStatus = ResultEligibilityStatus.ELIGIBLE;
       let eligibilityReason: string | null = null;
 
       if (hasConfirmedViolation) {
-        const confirmedFinding = sourceFindings.find((f) => f.status === IntegrityFindingStatus.CONFIRMED);
+        const confirmedFinding = sourceFindings.find(
+          (f) => f.status === IntegrityFindingStatus.CONFIRMED
+        );
         eligibilityStatus = ResultEligibilityStatus.INELIGIBLE;
         eligibilityReason = `Confirmed integrity violation: ${confirmedFinding?.summary || 'Plagiarism detected'}`;
       } else if (hasPendingReview) {
@@ -326,8 +364,12 @@ export class ResultsService {
 
     // Deterministic Multi-Tier Ranking & Tie-Break:
     // Partition: Eligible vs Ineligible/Pending
-    const eligibleEntries = calculatedEntries.filter((e) => e.eligibilityStatus === ResultEligibilityStatus.ELIGIBLE);
-    const nonEligibleEntries = calculatedEntries.filter((e) => e.eligibilityStatus !== ResultEligibilityStatus.ELIGIBLE);
+    const eligibleEntries = calculatedEntries.filter(
+      (e) => e.eligibilityStatus === ResultEligibilityStatus.ELIGIBLE
+    );
+    const nonEligibleEntries = calculatedEntries.filter(
+      (e) => e.eligibilityStatus !== ResultEligibilityStatus.ELIGIBLE
+    );
 
     // Sort Eligible Entries:
     // 1. Score DESC
@@ -362,7 +404,14 @@ export class ResultsService {
       }
 
       const isWinner = currentRank === 1;
-      const awardTitle = currentRank === 1 ? 'First Place' : currentRank === 2 ? 'Second Place' : currentRank === 3 ? 'Third Place' : null;
+      const awardTitle =
+        currentRank === 1
+          ? 'First Place'
+          : currentRank === 2
+            ? 'Second Place'
+            : currentRank === 3
+              ? 'Third Place'
+              : null;
 
       rankedEligible.push({
         entry: eligibleEntries[i],
@@ -373,7 +422,9 @@ export class ResultsService {
     }
 
     // Sort & rank non-eligible entries after eligible entries
-    nonEligibleEntries.sort((a, b) => b.score - a.score || a.submission.id.localeCompare(b.submission.id));
+    nonEligibleEntries.sort(
+      (a, b) => b.score - a.score || a.submission.id.localeCompare(b.submission.id)
+    );
     const rankedNonEligible = nonEligibleEntries.map((e, index) => ({
       entry: e,
       rank: eligibleEntries.length + index + 1,
@@ -503,7 +554,14 @@ export class ResultsService {
     const resultSet = await this.prisma.resultSet.findFirst({
       where: {
         hackathonId,
-        status: { in: [PrismaResultSetStatus.PUBLISHED, PrismaResultSetStatus.APPROVED, PrismaResultSetStatus.CALCULATED, PrismaResultSetStatus.UNDER_REVIEW] },
+        status: {
+          in: [
+            PrismaResultSetStatus.PUBLISHED,
+            PrismaResultSetStatus.APPROVED,
+            PrismaResultSetStatus.CALCULATED,
+            PrismaResultSetStatus.UNDER_REVIEW,
+          ],
+        },
       },
       include: {
         entries: {
@@ -531,7 +589,10 @@ export class ResultsService {
   /**
    * Get all historical result sets for a hackathon. Organizer only.
    */
-  public async getResultSetHistory(hackathonId: string, userId: string): Promise<ResultSetEntity[]> {
+  public async getResultSetHistory(
+    hackathonId: string,
+    userId: string
+  ): Promise<ResultSetEntity[]> {
     await this.assertOrganizerAccess(hackathonId, userId);
 
     const resultSets = await this.prisma.resultSet.findMany({
@@ -596,7 +657,8 @@ export class ResultsService {
     if (currentFingerprint !== resultSet.inputFingerprint) {
       throw new ConflictException({
         code: 'STALE_RESULTS',
-        message: 'Cannot approve results: Authoritative inputs (evaluations, criteria, or integrity findings) have changed since calculation. Please recalculate results.',
+        message:
+          'Cannot approve results: Authoritative inputs (evaluations, criteria, or integrity findings) have changed since calculation. Please recalculate results.',
       });
     }
 
@@ -607,7 +669,8 @@ export class ResultsService {
     if (hasPendingReview) {
       throw new ConflictException({
         code: 'UNRESOLVED_INTEGRITY_FINDINGS',
-        message: 'Cannot approve results: Some submissions have unresolved integrity investigations under review. All findings must be confirmed or dismissed prior to approval.',
+        message:
+          'Cannot approve results: Some submissions have unresolved integrity investigations under review. All findings must be confirmed or dismissed prior to approval.',
       });
     }
 
@@ -621,7 +684,7 @@ export class ResultsService {
           approvedAt: now,
           approvedByUserId: userId,
           metadata: {
-            ...(resultSet.metadata as Record<string, unknown> || {}),
+            ...((resultSet.metadata as Record<string, unknown>) || {}),
             approvalNotes: dto?.notes || null,
           },
         },
@@ -676,7 +739,8 @@ export class ResultsService {
     if (!approvedSet) {
       throw new BadRequestException({
         code: 'RESULTS_NOT_APPROVED',
-        message: 'Cannot publish results: Results must be reviewed and approved by an organizer before publication.',
+        message:
+          'Cannot publish results: Results must be reviewed and approved by an organizer before publication.',
       });
     }
 
@@ -685,7 +749,8 @@ export class ResultsService {
     if (currentFingerprint !== approvedSet.inputFingerprint) {
       throw new ConflictException({
         code: 'STALE_RESULTS',
-        message: 'Cannot publish results: Authoritative inputs have changed since approval. Recalculation and re-approval are required.',
+        message:
+          'Cannot publish results: Authoritative inputs have changed since approval. Recalculation and re-approval are required.',
       });
     }
 
@@ -711,7 +776,7 @@ export class ResultsService {
           publishedAt: now,
           publishedByUserId: userId,
           metadata: {
-            ...(approvedSet.metadata as Record<string, unknown> || {}),
+            ...((approvedSet.metadata as Record<string, unknown>) || {}),
             publishedNotificationSent: dto?.notifyParticipants ?? false,
           },
         },
@@ -745,7 +810,10 @@ export class ResultsService {
    * Strictly reads from authoritative PUBLISHED ResultSet only.
    * Returns empty/unauthorized payload when unpublished (zero data leak).
    */
-  public async getLeaderboard(hackathonId: string, query?: LeaderboardQueryDto): Promise<LeaderboardResponseDto> {
+  public async getLeaderboard(
+    hackathonId: string,
+    query?: LeaderboardQueryDto
+  ): Promise<LeaderboardResponseDto> {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
     });
@@ -832,7 +900,7 @@ export class ResultsService {
       publishedAt: raw.publishedAt ? raw.publishedAt.toISOString() : null,
       approvedByUserId: raw.approvedByUserId,
       publishedByUserId: raw.publishedByUserId,
-      metadata: raw.metadata as Record<string, unknown> || null,
+      metadata: (raw.metadata as Record<string, unknown>) || null,
       entries: raw.entries ? raw.entries.map((e: any) => this.formatResultEntry(e)) : undefined,
       createdAt: raw.createdAt.toISOString(),
       updatedAt: raw.updatedAt.toISOString(),
@@ -860,7 +928,7 @@ export class ResultsService {
       isWinner: raw.isWinner,
       awardTitle: raw.awardTitle,
       judgeCount: raw.judgeCount,
-      scoreBreakdown: raw.scoreBreakdown as ScoreBreakdown || null,
+      scoreBreakdown: (raw.scoreBreakdown as ScoreBreakdown) || null,
       createdAt: raw.createdAt.toISOString(),
       updatedAt: raw.updatedAt.toISOString(),
     };

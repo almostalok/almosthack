@@ -368,7 +368,31 @@ export class HackathonsService {
   /**
    * Get Single Hackathon by ID
    */
-  public async getHackathon(
+  async discoverEvents(userId: string) {
+    const now = new Date();
+    const registered = await this.prisma.participantRegistration.findMany({
+      where: { userId, status: { in: ['REGISTERED','WAITLISTED','REJECTED'] } },
+      select: { hackathonId: true, status: true },
+    });
+    const events = await this.prisma.hackathon.findMany({
+      where: {
+        visibility: 'PUBLIC',
+        status: { in: ['PUBLISHED', 'LIVE'] },
+        registrationStartsAt: { lte: now }, registrationEndsAt: { gt: now },
+        id: { notIn: registered.filter(r=>r.status==="REGISTERED").map(r => r.hackathonId) },
+      },
+      select: { id: true, name: true, registrationEndsAt: true, configuration:{select:{eligibilityType:true}} },
+      orderBy: { registrationEndsAt: 'asc' },
+    });
+    const states = new Map(registered.map(r=>[r.hackathonId,r.status]));
+    return events.map(({configuration,...event})=>({...event,requiresApproval:configuration?.eligibilityType==='INVITE_ONLY',decision:states.get(event.id)}));
+  }
+
+  async registeredEvents(userId:string){
+ const rows=await this.prisma.participantRegistration.findMany({where:{userId,status:'REGISTERED',hackathon:{status:{not:'DRAFT'}}},include:{hackathon:true},orderBy:{registeredAt:'desc'}})
+ return rows.map(row=>this.mapToResponse(row.hackathon))
+ }
+ public async getHackathon(
     userId: string,
     userRoles: RoleName[],
     hackathonId: string
@@ -2197,12 +2221,15 @@ export class HackathonsService {
         });
       }
 
+      if (existing.status !== ParticipantRegistrationStatus.WITHDRAWN) {
+        throw new ForbiddenException('Only the organizer can change this registration decision.');
+      }
       // Reactivate withdrawn registration
       const [updated] = await this.prisma.$transaction([
         this.prisma.participantRegistration.update({
-          where: { id: existing.id },
+          where: { id: existing.id, status: 'WITHDRAWN' },
           data: {
-            status: ParticipantRegistrationStatus.REGISTERED,
+            status: hackathon.configuration?.eligibilityType === 'INVITE_ONLY' ? 'WAITLISTED' : 'REGISTERED',
             trackId: dto.trackId || null,
             challengeId: dto.challengeId || null,
             registeredAt: now,
@@ -2242,7 +2269,7 @@ export class HackathonsService {
           userId,
           trackId: dto.trackId || null,
           challengeId: dto.challengeId || null,
-          status: ParticipantRegistrationStatus.REGISTERED,
+          status: hackathon.configuration?.eligibilityType === 'INVITE_ONLY' ? 'WAITLISTED' : 'REGISTERED',
           registeredAt: now,
         },
         include: {
@@ -2460,6 +2487,7 @@ export class HackathonsService {
       });
     }
 
+    if(existing.status!=='REGISTERED'&&existing.status!=='WITHDRAWN')throw new ForbiddenException('Registration managed by organizer')
     if (existing.status === ParticipantRegistrationStatus.WITHDRAWN) {
       throw new ConflictException({
         code: 'ALREADY_WITHDRAWN',
@@ -2467,9 +2495,12 @@ export class HackathonsService {
       });
     }
 
+    if (await this.prisma.teamMember.findFirst({where:{userId,status:'ACTIVE',team:{hackathonId,status:'ACTIVE'}}})) {
+      throw new ConflictException('Leave the team before withdrawing.');
+    }
     await this.prisma.$transaction([
       this.prisma.participantRegistration.update({
-        where: { id: existing.id },
+        where: { id: existing.id, status:'REGISTERED' },
         data: {
           status: ParticipantRegistrationStatus.WITHDRAWN,
           withdrawnAt: now,
@@ -2508,6 +2539,7 @@ export class HackathonsService {
       slug: team.slug,
       description: team.description ?? null,
       createdByUserId: team.createdByUserId,
+      locked: team.locked,
       status: team.status as TeamStatus,
       createdAt: team.createdAt instanceof Date ? team.createdAt.toISOString() : team.createdAt,
       updatedAt: team.updatedAt instanceof Date ? team.updatedAt.toISOString() : team.updatedAt,
@@ -2597,12 +2629,8 @@ export class HackathonsService {
       });
     }
 
-    if (hackathon.configuration?.participationMode === ParticipationMode.INDIVIDUAL) {
-      throw new ConflictException({
-        code: 'TEAMS_NOT_ALLOWED',
-        message: 'This hackathon only permits individual participation.',
-      });
-    }
+    // Solo submissions use the same repository and review pipeline with a locked roster.
+    const solo = hackathon.configuration?.participationMode === ParticipationMode.INDIVIDUAL;
 
     // Verify user registration
     const registration = await this.prisma.participantRegistration.findUnique({
@@ -2683,6 +2711,7 @@ export class HackathonsService {
           slug,
           description,
           createdByUserId: userId,
+          locked: solo,
           status: TeamStatus.ACTIVE,
           members: {
             create: {
@@ -2856,6 +2885,7 @@ export class HackathonsService {
       },
     });
 
+    if(team?.locked)throw new ConflictException('Roster locked by organizer')
     if (!team || team.status === TeamStatus.DISSOLVED) {
       throw new NotFoundException({
         code: 'TEAM_NOT_FOUND',
@@ -2967,6 +2997,7 @@ export class HackathonsService {
       },
     });
 
+    if(team?.locked)throw new ConflictException('Roster locked by organizer')
     if (!team || team.status === TeamStatus.DISSOLVED) {
       throw new NotFoundException({
         code: 'TEAM_NOT_FOUND',
@@ -3051,6 +3082,7 @@ export class HackathonsService {
       },
     });
 
+    if(team?.locked)throw new ConflictException('Roster locked by organizer')
     if (!team || team.status === TeamStatus.DISSOLVED) {
       throw new NotFoundException({
         code: 'TEAM_NOT_FOUND',
@@ -3145,6 +3177,7 @@ export class HackathonsService {
     }
 
     // Check max team size
+    if (team.hackathon.configuration?.participationMode === 'INDIVIDUAL') throw new ConflictException('Individual event');
     const maxTeamSize = team.hackathon.configuration?.maxTeamSize ?? 4;
     if (team.members.length >= maxTeamSize) {
       throw new ConflictException({
@@ -3427,6 +3460,7 @@ export class HackathonsService {
       });
     }
 
+    if(invitation.team.locked)throw new ConflictException('Roster locked by organizer')
     if (invitation.team.status === TeamStatus.DISSOLVED) {
       throw new ConflictException({
         code: 'TEAM_DISSOLVED',
@@ -3509,6 +3543,7 @@ export class HackathonsService {
       }
 
       // Check current active members in team
+      if (invitation.team.hackathon.configuration?.participationMode === 'INDIVIDUAL') throw new ConflictException('Individual event');
       const maxTeamSize = invitation.team.hackathon.configuration?.maxTeamSize ?? 4;
       const activeMemberCount = await tx.teamMember.count({
         where: {
@@ -3695,6 +3730,7 @@ export class HackathonsService {
       });
     }
 
+    if(membership.team.locked) throw new ConflictException('Roster locked by organizer')
     if (membership.role === TeamMemberRole.CAPTAIN) {
       throw new ConflictException({
         code: 'CAPTAIN_CANNOT_LEAVE',
@@ -3744,6 +3780,7 @@ export class HackathonsService {
       },
     });
 
+    if(team?.locked)throw new ConflictException('Roster locked by organizer')
     if (!team || team.status === TeamStatus.DISSOLVED) {
       throw new NotFoundException({
         code: 'TEAM_NOT_FOUND',
@@ -3827,6 +3864,7 @@ export class HackathonsService {
       },
     });
 
+    if(team?.locked)throw new ConflictException('Roster locked by organizer')
     if (!team || team.status === TeamStatus.DISSOLVED) {
       throw new NotFoundException({
         code: 'TEAM_NOT_FOUND',

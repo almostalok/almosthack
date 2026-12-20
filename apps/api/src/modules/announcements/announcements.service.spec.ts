@@ -2,7 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AnnouncementsService } from './announcements.service';
 import { PrismaService } from '../../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { AnnouncementStatus, AnnouncementRecipientScope, NotificationType } from '@almosthack/types';
+import {
+  AnnouncementStatus,
+  AnnouncementRecipientScope,
+  NotificationType,
+} from '@almosthack/types';
 import { ForbiddenException, NotFoundException, ConflictException } from '@nestjs/common';
 
 describe('AnnouncementsService', () => {
@@ -173,7 +177,7 @@ describe('AnnouncementsService', () => {
 
       expect(res.status).toBe(AnnouncementStatus.PUBLISHED);
       expect(prisma.announcement.update).toHaveBeenCalledWith({
-        where: { id: 'ann-1' },
+        where: expect.objectContaining({ id: 'ann-1', status: AnnouncementStatus.DRAFT }),
         data: expect.objectContaining({
           status: AnnouncementStatus.PUBLISHED,
         }),
@@ -190,7 +194,8 @@ describe('AnnouncementsService', () => {
             type: NotificationType.ANNOUNCEMENT,
             idempotencyKey: 'announcement_ann-1_part-2',
           }),
-        ])
+        ]),
+        prisma
       );
     });
 

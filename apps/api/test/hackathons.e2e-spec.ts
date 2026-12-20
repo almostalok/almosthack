@@ -18,6 +18,7 @@ describe('Hackathon Domain & Lifecycle E2E', () => {
   let prisma: PrismaService;
 
   const timestamp = Date.now();
+  const nextYear = new Date(timestamp).getUTCFullYear() + 1;
 
   const userA = {
     name: 'Org A Owner User',
@@ -156,10 +157,10 @@ describe('Hackathon Domain & Lifecycle E2E', () => {
           name: `Alpha Global Hackathon ${timestamp}`,
           description: 'A global hackathon event for alpha organization',
           timezone: 'Asia/Kolkata',
-          registrationStartsAt: '2026-09-01T00:00:00.000Z',
-          registrationEndsAt: '2026-09-10T00:00:00.000Z',
-          startsAt: '2026-09-15T00:00:00.000Z',
-          endsAt: '2026-09-20T00:00:00.000Z',
+          registrationStartsAt: `${nextYear}-09-01T00:00:00.000Z`,
+          registrationEndsAt: `${nextYear}-09-10T00:00:00.000Z`,
+          startsAt: `${nextYear}-09-15T00:00:00.000Z`,
+          endsAt: `${nextYear}-09-20T00:00:00.000Z`,
         })
         .expect(201);
 
@@ -179,10 +180,10 @@ describe('Hackathon Domain & Lifecycle E2E', () => {
         .send({
           name: 'Invalid Hackathon',
           timezone: 'UTC',
-          registrationStartsAt: '2026-09-10T00:00:00.000Z',
-          registrationEndsAt: '2026-09-01T00:00:00.000Z',
-          startsAt: '2026-09-15T00:00:00.000Z',
-          endsAt: '2026-09-20T00:00:00.000Z',
+          registrationStartsAt: `${nextYear}-09-10T00:00:00.000Z`,
+          registrationEndsAt: `${nextYear}-09-01T00:00:00.000Z`,
+          startsAt: `${nextYear}-09-15T00:00:00.000Z`,
+          endsAt: `${nextYear}-09-20T00:00:00.000Z`,
         })
         .expect(400);
     });
@@ -289,10 +290,10 @@ describe('Hackathon Domain & Lifecycle E2E', () => {
         .send({
           name: `Beta Security Challenge ${timestamp}`,
           timezone: 'America/New_York',
-          registrationStartsAt: '2026-10-01T00:00:00.000Z',
-          registrationEndsAt: '2026-10-10T00:00:00.000Z',
-          startsAt: '2026-10-15T00:00:00.000Z',
-          endsAt: '2026-10-20T00:00:00.000Z',
+          registrationStartsAt: `${nextYear}-10-01T00:00:00.000Z`,
+          registrationEndsAt: `${nextYear}-10-10T00:00:00.000Z`,
+          startsAt: `${nextYear}-10-15T00:00:00.000Z`,
+          endsAt: `${nextYear}-10-20T00:00:00.000Z`,
         })
         .expect(201);
 

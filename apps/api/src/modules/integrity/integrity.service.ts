@@ -8,10 +8,7 @@ import {
 import { PrismaService } from '../../database/prisma.service';
 import { GitHubCredentialService } from '../repositories/github-credential.service';
 import { GitHubProviderService } from '../repositories/github-provider.service';
-import {
-  IntegrityEngineService,
-  SourceFile,
-} from './integrity-engine.service';
+import { IntegrityEngineService, SourceFile } from './integrity-engine.service';
 import { StartAnalysisDto } from './dto/start-analysis.dto';
 import { ReviewFindingDto } from './dto/review-finding.dto';
 import { ConfirmFindingDto } from './dto/confirm-finding.dto';
@@ -162,7 +159,13 @@ export class IntegrityService {
           hackathonId: submission.hackathonId,
           id: { not: submissionId },
           teamId: { not: submission.teamId },
-          status: { in: [SubmissionStatus.SUBMITTED, SubmissionStatus.FINALIZED, SubmissionStatus.UNDER_REVIEW] },
+          status: {
+            in: [
+              SubmissionStatus.SUBMITTED,
+              SubmissionStatus.FINALIZED,
+              SubmissionStatus.UNDER_REVIEW,
+            ],
+          },
           commitSha: { not: null },
         },
         include: { repository: true, team: true },
@@ -325,7 +328,10 @@ export class IntegrityService {
     }
   }
 
-  public async getHackathonAnalyses(hackathonId: string, userId: string): Promise<IntegrityAnalysisEntity[]> {
+  public async getHackathonAnalyses(
+    hackathonId: string,
+    userId: string
+  ): Promise<IntegrityAnalysisEntity[]> {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
     });
@@ -357,14 +363,20 @@ export class IntegrityService {
     return analyses.map((a) => this.formatAnalysis(a));
   }
 
-  public async getSubmissionAnalyses(submissionId: string, userId: string): Promise<IntegrityAnalysisEntity[]> {
+  public async getSubmissionAnalyses(
+    submissionId: string,
+    userId: string
+  ): Promise<IntegrityAnalysisEntity[]> {
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
       include: { hackathon: true, team: true },
     });
 
     if (!submission) {
-      throw new NotFoundException({ code: 'SUBMISSION_NOT_FOUND', message: 'Submission not found.' });
+      throw new NotFoundException({
+        code: 'SUBMISSION_NOT_FOUND',
+        message: 'Submission not found.',
+      });
     }
 
     const isOrganizer = await this.prisma.organizationMember.findFirst({
@@ -431,7 +443,10 @@ export class IntegrityService {
     return findings.map((f) => this.formatFinding(f));
   }
 
-  public async getFindingDetail(findingId: string, userId: string): Promise<IntegrityFindingEntity> {
+  public async getFindingDetail(
+    findingId: string,
+    userId: string
+  ): Promise<IntegrityFindingEntity> {
     const finding = await this.prisma.integrityFinding.findUnique({
       where: { id: findingId },
       include: {
@@ -444,7 +459,10 @@ export class IntegrityService {
     });
 
     if (!finding) {
-      throw new NotFoundException({ code: 'FINDING_NOT_FOUND', message: 'Integrity finding not found.' });
+      throw new NotFoundException({
+        code: 'FINDING_NOT_FOUND',
+        message: 'Integrity finding not found.',
+      });
     }
 
     // IDOR Protection: Must be Organizer of the hackathon
@@ -478,11 +496,18 @@ export class IntegrityService {
     });
 
     if (!finding) {
-      throw new NotFoundException({ code: 'FINDING_NOT_FOUND', message: 'Integrity finding not found.' });
+      throw new NotFoundException({
+        code: 'FINDING_NOT_FOUND',
+        message: 'Integrity finding not found.',
+      });
     }
 
     const isOrganizer = await this.prisma.organizationMember.findFirst({
-      where: { organizationId: finding.analysis.hackathon.organizationId, userId, status: 'ACTIVE' },
+      where: {
+        organizationId: finding.analysis.hackathon.organizationId,
+        userId,
+        status: 'ACTIVE',
+      },
     });
 
     if (!isOrganizer) {
@@ -543,11 +568,18 @@ export class IntegrityService {
     });
 
     if (!finding) {
-      throw new NotFoundException({ code: 'FINDING_NOT_FOUND', message: 'Integrity finding not found.' });
+      throw new NotFoundException({
+        code: 'FINDING_NOT_FOUND',
+        message: 'Integrity finding not found.',
+      });
     }
 
     const isOrganizer = await this.prisma.organizationMember.findFirst({
-      where: { organizationId: finding.analysis.hackathon.organizationId, userId, status: 'ACTIVE' },
+      where: {
+        organizationId: finding.analysis.hackathon.organizationId,
+        userId,
+        status: 'ACTIVE',
+      },
     });
 
     if (!isOrganizer) {
@@ -618,11 +650,18 @@ export class IntegrityService {
     });
 
     if (!finding) {
-      throw new NotFoundException({ code: 'FINDING_NOT_FOUND', message: 'Integrity finding not found.' });
+      throw new NotFoundException({
+        code: 'FINDING_NOT_FOUND',
+        message: 'Integrity finding not found.',
+      });
     }
 
     const isOrganizer = await this.prisma.organizationMember.findFirst({
-      where: { organizationId: finding.analysis.hackathon.organizationId, userId, status: 'ACTIVE' },
+      where: {
+        organizationId: finding.analysis.hackathon.organizationId,
+        userId,
+        status: 'ACTIVE',
+      },
     });
 
     if (!isOrganizer) {
@@ -688,16 +727,24 @@ export class IntegrityService {
       return this.fileFixturesMap.get(submission.id)!;
     }
 
-    // 2. Default source code representation derived from submission metadata
-    const files: SourceFile[] = [];
-    if (submission.description) {
-      files.push({
-        path: 'src/main.ts',
-        content: `// Submission: ${submission.title}\n// Description: ${submission.description}\nexport function main() {\n  console.log("Starting ${submission.title}");\n}`,
-      });
-    }
-
-    return files;
+    const repo = submission.repository;
+    if (
+      !repo ||
+      repo.teamId !== submission.teamId ||
+      repo.status !== 'CONNECTED' ||
+      !submission.commitSha
+    )
+      throw new BadRequestException('No connected repository snapshot');
+    const captain = await this.prisma.teamMember.findFirst({
+      where: { teamId: submission.teamId, status: 'ACTIVE', role: 'CAPTAIN' },
+      select: { userId: true },
+    });
+    const account =
+      captain &&
+      (await this.prisma.gitHubAccount.findUnique({ where: { userId: captain.userId } }));
+    if (!account) throw new BadRequestException('Team captain must reconnect GitHub');
+    const token = this.credentialService.decryptToken(account.accessTokenEncrypted);
+    return this.githubProvider.readSnapshot(token, repo.providerRepositoryId, submission.commitSha);
   }
 
   private formatAnalysis(a: any): IntegrityAnalysisEntity {
@@ -723,7 +770,9 @@ export class IntegrityService {
             id: a.submission.id,
             title: a.submission.title,
             teamId: a.submission.teamId,
-            team: a.submission.team ? { id: a.submission.team.id, name: a.submission.team.name } : undefined,
+            team: a.submission.team
+              ? { id: a.submission.team.id, name: a.submission.team.name }
+              : undefined,
           }
         : undefined,
     };
@@ -785,7 +834,9 @@ export class IntegrityService {
             id: f.submission.id,
             title: f.submission.title,
             teamId: f.submission.teamId,
-            team: f.submission.team ? { id: f.submission.team.id, name: f.submission.team.name } : undefined,
+            team: f.submission.team
+              ? { id: f.submission.team.id, name: f.submission.team.name }
+              : undefined,
           }
         : undefined,
       comparisonSubmission: f.comparisonSubmission

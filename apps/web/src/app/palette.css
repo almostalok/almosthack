@@ -1,0 +1,278 @@
+/* Map existing Tailwind semantic and arbitrary colors into a shared dark palette.
+   This includes popovers mounted outside the dashboard shell. */
+html.dark {
+  color-scheme: dark;
+  --ah-cream: var(--st-bg);
+  --ah-paper: var(--st-surface);
+  --ah-ink: var(--st-ink);
+  --ah-line: var(--st-edge);
+  --ah-muted: var(--st-mute);
+  --ah-green: var(--st-purple);
+  --ah-subtle: #282931;
+  --ah-green-light: #332d45;
+  --ah-green-dark: #cebcff;
+  --background: 230 11% 11%;
+  --foreground: 240 33% 97%;
+  --border: 235 8% 24%;
+  --card: 230 10% 14%;
+  --card-foreground: 240 33% 97%;
+  --popover: 230 10% 14%;
+  --popover-foreground: 240 33% 97%;
+  --primary: 254 100% 81%;
+  --primary-foreground: 255 40% 12%;
+  --secondary: 237 10% 18%;
+  --secondary-foreground: 240 25% 95%;
+  --muted: 235 9% 20%;
+  --muted-foreground: 240 9% 70%;
+  --ring: 254 100% 81%;
+  --input: 235 8% 27%;
+  --accent: 255 28% 23%;
+  --accent-foreground: 254 97% 87%;
+}
+.dark body {
+  background: var(--st-bg);
+  color: var(--st-ink);
+}
+.dark :is(h1, h2, h3, h4, h5, h6, .font-heading, .font-body) {
+  font-family: var(--font-dm-sans), sans-serif;
+}
+.dark ::selection {
+  background: #b9a4ff;
+  color: #151321;
+}
+.dark :focus-visible {
+  outline: 2px solid var(--st-purple);
+  outline-offset: 3px;
+}
+.dark * {
+  scrollbar-width: thin;
+  scrollbar-color: #454650 transparent;
+}
+.dark *::placeholder {
+  color: #9999a9;
+  opacity: 1;
+}
+.dark :is(input, textarea, select) {
+  accent-color: #b5a0ff;
+}
+.dark
+  :is(
+    [class~='bg-[#F7F4EA]'],
+    [class~='bg-[#F7F4EA]/50'],
+    [class~='bg-[#F0ECE1]'],
+    [class~='bg-[#F1EEE3]'],
+    [class~='bg-[#EAE7DC]'],
+    .bg-zinc-950,
+    .bg-gray-50,
+    .bg-slate-50,
+    .bg-ah-cream,
+    .bg-dark-bg
+  ) {
+  background-color: var(--st-bg);
+}
+.dark
+  :is(
+    [class~='bg-[#FFFDF8]'],
+    [class~='bg-[#FFFFFF]'],
+    .bg-white,
+    .bg-zinc-900,
+    .bg-ah-paper,
+    .bg-dark-surface
+  ) {
+  background-color: var(--st-surface);
+}
+.dark :is([class~='bg-[#DCDDD3]'], .bg-zinc-800, .bg-zinc-700, .bg-gray-100, .bg-dark-elevated) {
+  background-color: #30313a;
+}
+.dark
+  :is(
+    [class~='text-[#171914]'],
+    [class~='text-[#FFFDF8]'],
+    .text-ah-ink,
+    .text-zinc-900,
+    .text-gray-900,
+    .text-slate-900
+  ) {
+  color: var(--st-ink);
+}
+.dark
+  :is(
+    [class~='text-[#6D7068]'],
+    [class~='text-[#43463E]'],
+    [class~='text-[#9A9C94]'],
+    [class~='text-[#737A73]'],
+    [class~='text-[#475569]'],
+    .text-ah-muted,
+    .text-zinc-400,
+    .text-zinc-500,
+    .text-slate-500,
+    .text-gray-500
+  ) {
+  color: var(--st-mute);
+}
+.dark
+  :is(
+    [class~='border-[#DCDDD3]'],
+    [class~='border-[#EAE7DC]'],
+    [class~='divide-[#DCDDD3]'] > *,
+    .border-ah-line,
+    .border-zinc-700,
+    .border-zinc-800,
+    .border-gray-200,
+    .border-slate-200
+  ) {
+  border-color: var(--st-edge);
+}
+.dark
+  :is(
+    [class~='bg-[#E2EBDD]'],
+    [class~='bg-[#E2EBDD]/50'],
+    [class~='bg-[#E2EBDD]/40'],
+    [class~='bg-[#DCD5E8]'],
+    [class~='bg-[#DBEAFE]'],
+    [class~='bg-[#F1F5F9]'],
+    .bg-blue-50,
+    .bg-blue-100
+  ) {
+  background-color: #342e49;
+}
+.dark
+  :is(
+    [class~='border-[#B8CEB0]'],
+    [class~='border-[#BFDBFE]'],
+    [class~='border-[#274535]'],
+    [class~='border-[#355C45]']
+  ) {
+  border-color: #51466a;
+}
+.dark
+  :is(
+    [class~='text-[#028051]'],
+    [class~='text-[#355C45]'],
+    [class~='text-[#274535]'],
+    [class~='text-[#2563EB]'],
+    [class~='text-[#1E40AF]'],
+    [class~='text-[#453860]'],
+    [class~='text-[#A8E63B]'],
+    .text-ah-green,
+    .text-primary,
+    .text-blue-600,
+    .text-blue-500,
+    .text-blue-400,
+    .text-blue-300
+  ) {
+  color: #c4b1ff;
+}
+.dark
+  :is(
+    [class~='bg-[#028051]'],
+    [class~='bg-[#355C45]'],
+    [class~='bg-[#274535]'],
+    [class~='bg-[#03A066]'],
+    [class~='bg-[#A8E63B]'],
+    .bg-primary,
+    .bg-ah-green,
+    .bg-blue-600,
+    .bg-blue-500,
+    .bg-indigo-600,
+    .bg-emerald-600,
+    .bg-emerald-500
+  ) {
+  background-color: var(--st-purple);
+  color: var(--st-ink-on);
+  border-color: transparent;
+}
+.dark :is([class~='border-[#028051]'], .border-blue-500) {
+  border-color: var(--st-purple);
+}
+.dark
+  :is(
+    [class~='bg-[#FBE6E3]'],
+    [class~='bg-[#FEE2E2]'],
+    [class~='bg-[#F3C9B2]'],
+    .bg-red-50,
+    .bg-red-100
+  ) {
+  background-color: #402830;
+}
+.dark
+  :is(
+    [class~='text-[#8B2C24]'],
+    [class~='text-[#991B1B]'],
+    [class~='text-[#DC2626]'],
+    .text-red-600,
+    .text-red-700
+  ) {
+  color: #ff989e;
+}
+.dark :is([class~='border-[#F3C9B2]'], [class~='border-[#FECACA]']) {
+  border-color: #633c45;
+}
+.dark :is([class~='bg-[#FFF4DC]'], [class~='bg-[#E9E5A8]'], .bg-amber-50, .bg-yellow-100) {
+  background-color: #392f24;
+}
+.dark :is([class~='text-[#785A12]'], [class~='text-[#D97706]'], .text-amber-700) {
+  color: #ffd07b;
+}
+.dark :is([class~='border-[#F0D597]'], [class~='border-[#E9E5A8]']) {
+  border-color: #685036;
+}
+.dark
+  :is(
+    [class~='hover:bg-[#E2EBDD]'],
+    [class~='hover:bg-[#F7F4EA]'],
+    [class~='hover:bg-[#EAE7DC]'],
+    [class~='hover:bg-[#FFFDF8]'],
+    [class~='hover:bg-[#FBE6E3]'],
+    [class~='hover:bg-[#FFF4DC]'],
+    [class~='hover:bg-zinc-800']
+  ):hover {
+  background-color: #2c2d37;
+  color: var(--st-ink);
+}
+.dark
+  :is(
+    [class~='hover:bg-[#03A066]'],
+    [class~='hover:bg-[#274535]'],
+    [class~='hover:bg-[#028051]'],
+    [class~='hover:bg-blue-500'],
+    [class~='hover:bg-emerald-500']
+  ):hover {
+  background-color: #c9b8ff;
+  color: #181121;
+}
+.dark
+  :is(
+    [class~='hover:text-[#171914]'],
+    [class~='hover:text-[#028051]'],
+    [class~='hover:text-[#274535]']
+  ):hover {
+  color: #ded4ff;
+}
+.dark :is([class*='focus:ring-[#'], [class*='focus-visible:ring-[#']) {
+  --tw-ring-color: #b69fff60;
+  --tw-ring-offset-color: var(--st-bg);
+}
+.dark :is([class*='focus:border-[#'], [class*='focus-visible:border-[#']):focus {
+  border-color: var(--st-purple);
+}
+.dark
+  :is([class~='bg-[#028051]'], [class~='bg-[#355C45]'], [class~='bg-[#274535]'])
+  :is(.text-white, [class~='text-[#FFFDF8]']) {
+  color: inherit;
+}
+.dark [stroke='#028051'] {
+  stroke: var(--st-purple);
+}
+.dark [stroke='#DCDDD3'] {
+  stroke: var(--st-edge);
+}
+.dark [fill='#6D7068'] {
+  fill: var(--st-mute);
+}
+.dark [fill='#FFFDF8'] {
+  fill: var(--st-tile);
+}
+.dark [stop-color='#028051'] {
+  stop-color: var(--st-purple);
+}

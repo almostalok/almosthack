@@ -8,7 +8,7 @@ export default function NotFound() {
         <span className="text-6xl font-heading font-extrabold text-[#028051]">404</span>
         <h1 className="text-xl font-heading font-extrabold text-[#171914]">Resource Not Found</h1>
         <p className="text-xs text-[#6D7068] font-body leading-relaxed max-w-sm mx-auto">
-          The requested path does not exist or has been relocated within the AlmostHack ledger.
+          This page may have moved or the link may be incorrect.
         </p>
         <div className="pt-2">
           <Link

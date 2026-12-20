@@ -1,34 +1,33 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { LandingPageContent } from '../components/landing';
+import Experience from '../demo/Experience';
 
 export const metadata: Metadata = {
-  title: 'almosthack — The Operating System for Hackathons',
+  title: 'Stride — The Operating System for Hackathons',
   description:
-    'Run hackathons without mental breakdowns. Automated registrations, calibrated judging, real-time repository auditing, and transparent consensus calculation.',
+    'Explore event management, project reviews and transparent scores in the Stride interactive demo.',
   keywords: [
     'hackathon management software',
     'hackathon platform',
     'transparent judging',
     'organizer dashboard',
     'git commit verification',
-    'almosthack',
+    'Stride',
   ],
   openGraph: {
-    title: 'almosthack — The Operating System for Hackathons',
-    description:
-      'We handle the boring stuff. You enjoy the chaos. One resilient platform for registrations, teams, live Git integrity auditing, and calibrated scoring.',
+    title: 'Stride — The Operating System for Hackathons',
+    description: 'Explore a hackathon as an organizer, participant, judge or administrator.',
     type: 'website',
-    url: 'https://almosthack.io',
-    siteName: 'almosthack',
+    siteName: 'Stride',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'almosthack — The Operating System for Hackathons',
-    description: 'Run hackathons without mental breakdowns. Zero spreadsheet archaeology.',
+    title: 'Stride — The Operating System for Hackathons',
+    description:
+      'Explore event management, project reviews and transparent scores in the Stride interactive demo.',
   },
 };
 
 export default function LandingPage() {
-  return <LandingPageContent />;
+  return <Experience landing />;
 }

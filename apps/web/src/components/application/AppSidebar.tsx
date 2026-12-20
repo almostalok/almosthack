@@ -36,6 +36,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const navSections = getNavSectionsForRole(activeRole).map((section) => ({
     ...section,
     items: section.items.map((item) => {
+      if (item.id === 'overview' && activeWorkspace.id && activeWorkspace.role === 'ORGANIZER')
+        return { ...item, href: '/hackathons/' + activeWorkspace.id };
       if (
         ['JUDGE', 'PARTICIPANT'].includes(activeRole) ||
         ['hackathons', 'orgs', 'settings', 'overview', 'profile'].includes(item.id)
@@ -52,7 +54,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   }));
 
   const isItemActive = (href: string, matchExact?: boolean) => {
-    if(href==='/hackathons') return pathname===href||/^\/hackathons\/[^/]+$/.test(pathname);
+    if (href === '/workspace' && (pathname === '/overview' || pathname.endsWith('/workspace')))
+      return true;
+    if (href === '/hackathons') return pathname === href || pathname === '/hackathons/new';
     if (matchExact) {
       return pathname === href;
     }

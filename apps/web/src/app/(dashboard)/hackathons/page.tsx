@@ -9,10 +9,13 @@ export default function HackathonsPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
   const router = useRouter();
-  const filtered = events.filter(
-    (e) =>
-      (!filter || filter === e.status) && e.name.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const filtered = events
+    .filter(
+      (e) =>
+        (!filter || filter === e.status) &&
+        e.name.toLowerCase().includes(search.trim().toLowerCase())
+    )
+    .sort((a, b) => Number(b.status === 'LIVE') - Number(a.status === 'LIVE'));
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <header className="flex items-center gap-4 flex-wrap">
@@ -62,6 +65,7 @@ export default function HackathonsPage() {
           {filtered.map((e) => (
             <Link
               key={e.role + e.id}
+              data-live={e.status === 'LIVE'}
               href={eventHref(e)}
               className="st-ticket rounded-2xl bg-zinc-900 border border-zinc-800 p-6 hover:border-blue-500"
             >

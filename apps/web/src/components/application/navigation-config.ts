@@ -95,17 +95,12 @@ export const HACKER_NAV_SECTIONS: ShellNavSection[] = [
   {
     sectionTitle: 'Builder Portal',
     items: [
-      { id: 'discover', label: 'Discover', href: '/hackathons', icon: Compass },
-      {
-        id: 'my-hackathons',
-        label: 'My Hackathons',
-        href: '/overview',
-        icon: Layers,
-        matchExact: true,
-      },
+      { id: 'workspace', label: 'Workspace', href: '/workspace', icon: LayoutDashboard },
+      { id: 'discover', label: 'Hackathons', href: '/hackathons', icon: Compass },
+
       { id: 'my-team', label: 'My Team', href: '/teams', icon: Users },
       { id: 'repositories', label: 'Repositories', href: '/repositories', icon: FileCode2 },
-      { id: 'workspace', label: 'Workspace', href: '/workspace', icon: Terminal },
+
       { id: 'submissions', label: 'Submissions', href: '/submissions', icon: FileCode2 },
       { id: 'judging-status', label: 'Judging Status', href: '/judging-status', icon: Gavel },
       { id: 'results', label: 'Results', href: '/results', icon: Award },

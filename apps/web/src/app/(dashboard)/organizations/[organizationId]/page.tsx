@@ -1,5 +1,6 @@
 'use client';
 
+import { Focus } from '@/demo/Focus';
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,9 @@ export default function OrganizationDetailPage() {
   const queryClient = useQueryClient();
   const organizationId = params.organizationId as string;
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'settings' | 'members' | 'danger'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'settings' | 'members' | 'danger'>(
+    'overview'
+  );
 
   // Form states for settings
   const [editName, setEditName] = useState('');
@@ -164,7 +167,13 @@ export default function OrganizationDetailPage() {
 
   // Update Role Mutation
   const updateRoleMutation = useMutation({
-    mutationFn: async ({ targetUserId, role }: { targetUserId: string; role: 'ADMIN' | 'MEMBER' }) => {
+    mutationFn: async ({
+      targetUserId,
+      role,
+    }: {
+      targetUserId: string;
+      role: 'ADMIN' | 'MEMBER';
+    }) => {
       return apiClient.updateOrganizationMemberRole(organizationId, targetUserId, { role });
     },
     onSuccess: () => {
@@ -230,7 +239,10 @@ export default function OrganizationDetailPage() {
         <p className="text-rose-400/80">
           {(errorOrg as Error)?.message || 'You do not have access to this organization.'}
         </p>
-        <Link href="/organizations" className="inline-block px-3 py-1.5 rounded bg-zinc-900 text-zinc-200 hover:bg-zinc-800">
+        <Link
+          href="/organizations"
+          className="inline-block px-3 py-1.5 rounded bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+        >
           Return to Organizations
         </Link>
       </div>
@@ -250,7 +262,11 @@ export default function OrganizationDetailPage() {
           </Link>
           <div className="flex items-center gap-3">
             {org.logoUrl ? (
-              <img src={org.logoUrl} alt={org.name} className="w-12 h-12 rounded-xl object-cover border border-zinc-800" />
+              <img
+                src={org.logoUrl}
+                alt={org.name}
+                className="w-12 h-12 rounded-xl object-cover border border-zinc-800"
+              />
             ) : (
               <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center font-bold text-lg text-emerald-400 font-mono">
                 {org.name.charAt(0).toUpperCase()}
@@ -321,45 +337,63 @@ export default function OrganizationDetailPage() {
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 rounded-xl border border-zinc-800 bg-zinc-950/60 p-6 space-y-4">
-            <h2 className="text-sm font-bold text-zinc-200 font-heading">About Organization</h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              {org.description || 'No description provided.'}
-            </p>
-            {org.websiteUrl && (
-              <div className="pt-2">
-                <a
-                  href={org.websiteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 hover:underline"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  {org.websiteUrl}
-                </a>
-              </div>
-            )}
-          </div>
+        <>
+          <Focus
+            label="Organization"
+            title="Member access"
+            detail={
+              String(members?.length ?? 0) +
+              ' members. ' +
+              (isAdminOrOwner
+                ? 'Invite collaborators and check who can manage events.'
+                : 'See who belongs to this organization.')
+            }
+            cta={isAdminOrOwner ? 'Manage members' : 'View members'}
+            act={() => setActiveTab('members')}
+            variant={3}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="md:col-span-2 rounded-xl border border-zinc-800 bg-zinc-950/60 p-6 space-y-4">
+              <h2 className="text-sm font-bold text-zinc-200 font-heading">About</h2>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                {org.description || 'No description provided.'}
+              </p>
+              {org.websiteUrl && (
+                <div className="pt-2">
+                  <a
+                    href={org.websiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 hover:underline"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    {org.websiteUrl}
+                  </a>
+                </div>
+              )}
+            </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-6 space-y-4 font-mono text-xs">
-            <h2 className="text-sm font-bold text-zinc-200 font-heading">Metadata</h2>
-            <div className="space-y-3">
-              <div>
-                <span className="text-zinc-500 block">Organization ID</span>
-                <span className="text-zinc-300 select-all text-[11px]">{org.id}</span>
-              </div>
-              <div>
-                <span className="text-zinc-500 block">Members</span>
-                <span className="text-zinc-200 font-semibold">{members?.length ?? 0} active</span>
-              </div>
-              <div>
-                <span className="text-zinc-500 block">Created On</span>
-                <span className="text-zinc-300">{new Date(org.createdAt).toLocaleDateString()}</span>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-6 space-y-4 font-mono text-xs">
+              <h2 className="text-sm font-bold text-zinc-200 font-heading">Organization details</h2>
+              <div className="space-y-3">
+                <div>
+                  <span className="text-zinc-500 block">Organization ID</span>
+                  <span className="text-zinc-300 select-all text-[11px]">{org.id}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-500 block">Members</span>
+                  <span className="text-zinc-200 font-semibold">{members?.length ?? 0} active</span>
+                </div>
+                <div>
+                  <span className="text-zinc-500 block">Created On</span>
+                  <span className="text-zinc-300">
+                    {new Date(org.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* TAB 2: MEMBERS */}
@@ -422,14 +456,20 @@ export default function OrganizationDetailPage() {
                     <td className="p-3.5">
                       <div className="flex items-center gap-3">
                         {m.user?.avatarUrl ? (
-                          <img src={m.user.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover" />
+                          <img
+                            src={m.user.avatarUrl}
+                            alt=""
+                            className="w-7 h-7 rounded-full object-cover"
+                          />
                         ) : (
                           <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-zinc-300">
                             {m.user?.name ? m.user.name.charAt(0).toUpperCase() : 'U'}
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold text-zinc-200 font-sans">{m.user?.name || 'User'}</p>
+                          <p className="font-semibold text-zinc-200 font-sans">
+                            {m.user?.name || 'User'}
+                          </p>
                           <p className="text-[10px] text-zinc-500">{m.user?.email || m.userId}</p>
                         </div>
                       </div>
@@ -487,7 +527,8 @@ export default function OrganizationDetailPage() {
                 Transfer Organization Ownership
               </h3>
               <p className="text-[11px] text-zinc-400 font-mono">
-                Transfer ultimate ownership to another active member. You will automatically become an ADMIN.
+                Transfer ultimate ownership to another active member. You will automatically become
+                an ADMIN.
               </p>
               <div className="flex gap-3">
                 <select
@@ -616,7 +657,8 @@ export default function OrganizationDetailPage() {
             Delete Organization
           </h2>
           <p className="text-xs text-zinc-400">
-            This action is irreversible. All memberships and organization records will be permanently deleted.
+            This action is irreversible. All memberships and organization records will be
+            permanently deleted.
           </p>
 
           {deleteError && (
@@ -627,7 +669,8 @@ export default function OrganizationDetailPage() {
 
           <div className="space-y-3 pt-2">
             <label className="block text-xs text-zinc-300">
-              Type <span className="text-emerald-400 font-bold">{org.slug}</span> to confirm deletion:
+              Type <span className="text-emerald-400 font-bold">{org.slug}</span> to confirm
+              deletion:
             </label>
             <input
               type="text"

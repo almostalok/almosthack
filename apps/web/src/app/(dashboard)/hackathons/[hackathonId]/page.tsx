@@ -35,7 +35,6 @@ export default function EventHome() {
     onSuccess: () => cache.invalidateQueries(),
   });
   if (!event) return <p>{error?.message || 'Loading event…'}</p>;
-  const date = new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"});
   return (
     <div className="st-event-home space-y-5 max-w-7xl mx-auto">
       <Link className="text-sm text-zinc-400" href="/hackathons">
@@ -44,6 +43,9 @@ export default function EventHome() {
       <header className="flex gap-3 flex-wrap items-center">
         <h1 className="text-2xl font-semibold">{event.name}</h1>
         <span className="text-blue-400 text-xs">{event.status}</span>
+        <Link className="st-jump ml-auto" href={'/hackathons/' + id + '/configuration'}>
+          Manage event
+        </Link>
         {['DRAFT', 'COMPLETED'].includes(event.status) && (
           <button
             className="ml-auto rounded-lg bg-blue-600 px-4 py-2 text-white"
@@ -58,22 +60,21 @@ export default function EventHome() {
         )}
       </header>
       {change.error && <p role="alert">{change.error.message}</p>}
-      <p className="text-zinc-400 text-sm">
-        {date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}
-      </p>
-      <EventBoard id={id}/>
-      <nav aria-label="Event management" className="flex flex-wrap gap-2">
-        {modules.map((m) => (
-          <Link
-            className="capitalize px-3 py-2 bg-zinc-800 text-sm rounded-lg hover:bg-zinc-700"
-            key={m}
-            href={'/hackathons/' + id + '/' + m}
-          >
-            {m.replace('-', ' ')}
-          </Link>
-        ))}
-      </nav>
-
+      <EventBoard event={event} />
+      <details className="moduleMap">
+        <summary>All event tools</summary>
+        <nav aria-label="Event management" className="flex flex-wrap gap-2">
+          {modules.map((m) => (
+            <Link
+              className="capitalize px-3 py-2 bg-zinc-800 text-sm rounded-lg hover:bg-zinc-700"
+              key={m}
+              href={'/hackathons/' + id + '/' + m}
+            >
+              {m.replace('-', ' ')}
+            </Link>
+          ))}
+        </nav>
+      </details>
     </div>
   );
 }

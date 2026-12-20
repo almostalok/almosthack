@@ -236,7 +236,7 @@
 }
 .live-workspace nav[aria-label='Event management'] a {
   border-radius: 26px;
-  background: linear-gradient(145deg, #282930, #1c1d23);
+  background: #242427;
   padding: 8px 16px;
   border: 1px solid #ffffff16;
   font-size: 13px;
@@ -252,12 +252,12 @@
   padding: 23px;
   gap: 15px;
 }
-.live-workspace .st-event-grid .st-ticket:first-child,
+.live-workspace .st-event-grid .st-ticket[data-live='true'],
 .live-workspace .st-judge-card:first-child {
   background: var(--st-purple);
   color: var(--st-ink-on);
 }
-.live-workspace .st-event-grid .st-ticket:first-child *,
+.live-workspace .st-event-grid .st-ticket[data-live='true'] *,
 .live-workspace .st-judge-card:first-child * {
   color: inherit;
 }
@@ -387,5 +387,243 @@
   }
   .live-workspace #main-content .overflow-x-auto {
     max-width: 100%;
+  }
+}
+
+.live-workspace .st-nav a {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.live-workspace .st-nav a svg,
+.live-workspace .st-nav a[aria-current] svg {
+  width: 18px;
+  height: 18px;
+  box-shadow: none;
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.live-workspace .st-nav a[aria-current] {
+  background: #383348;
+  color: #d3c8ff;
+}
+.live-workspace button[aria-label='User account menu'] > div:first-child {
+  background: #bbadf7;
+}
+.live-workspace #main-content h1 {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.live-workspace #main-content .st-event-home {
+  max-width: 1150px;
+}
+.live-workspace .st-event-home > header {
+  padding: 0;
+}
+.live-workspace [aria-label='Judge Evaluation Workstation'] > div:first-child:before,
+.live-workspace .st-org > div:first-child:before {
+  display: none;
+}
+.live-workspace .st-org > div:first-child {
+  background: var(--st-surface);
+}
+.live-workspace .st-org > div:nth-child(2) {
+  flex-wrap: wrap;
+}
+.live-workspace .st-org > div:nth-child(2) button {
+  padding: 10px;
+}
+.deskNav,
+.judgeBand {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--st-edge);
+  padding-bottom: 21px;
+}
+.deskNav p,
+.judgeBand p {
+  color: #bdbdc5;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.deskNav select {
+  padding: 0 12px;
+  font-size: 14px;
+}
+.judgeBand progress {
+  max-width: 190px;
+  height: 6px;
+  accent-color: var(--st-purple);
+  margin-left: auto;
+}
+.judgeBand button {
+  min-height: 44px;
+}
+.judgeProject {
+  scroll-margin-top: 16px;
+}
+.live-workspace .workspaceTabs {
+  flex-wrap: wrap;
+  border: none;
+  gap: 5px;
+}
+.live-workspace .workspaceTabs button {
+  min-height: 41px;
+  border-radius: 9px;
+  font-size: 13px;
+  padding: 9px 12px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.live-workspace .workspaceTabs button[aria-pressed='true'] {
+  background: #39334f;
+  color: #d0c6ff;
+}
+.live-workspace .workspaceTabs button:hover {
+  background: #38383e;
+}
+.filterStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filterStrip button,
+.reportDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  min-height: 40px;
+  color: #c6c6cf;
+  background: #242427;
+}
+.filterStrip button span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #b0b0ba;
+}
+.filterStrip button[aria-pressed='true'] {
+  background: #3c3650;
+  color: #d7ccff;
+}
+.filterStrip button[aria-pressed='true'] span {
+  color: inherit;
+}
+.filterStrip button:hover,
+.reportDetails summary:hover {
+  background: #353538;
+}
+.reportDetails summary {
+  width: fit-content;
+  margin-bottom: 12px;
+}
+.reportDetails summary:before {
+  content: '+';
+  font-size: 17px;
+}
+.reportDetails[open] summary:before {
+  content: '−';
+}
+.live-workspace #main-content tbody tr {
+  border-color: #39393d;
+}
+.live-workspace #main-content tbody td {
+  font-size: 13px;
+}
+.live-workspace #main-content button:focus-visible {
+  outline-offset: 2px;
+}
+.live-workspace [aria-label='Judge Evaluation Workstation'] .max-h-\[calc\(100vh-280px\)\] {
+  max-height: 55dvh;
+}
+@media (max-width: 760px) {
+  .judgeBand progress {
+    order: 3;
+    max-width: 100%;
+    width: 100%;
+  }
+  .live-workspace .workspaceTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    overflow: visible;
+  }
+  .live-workspace .workspaceTabs button {
+    font-size: 12px;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+  .live-workspace .workspaceTabs button :is(svg, span + span) {
+    display: none;
+  }
+  .live-workspace .filterStrip button {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 7px 10px;
+  }
+  .live-workspace #main-content h1.truncate {
+    font-size: 24px;
+  }
+  .live-workspace #main-content .st-event-home > header .st-jump {
+    min-height: 40px;
+    margin-left: 0;
+  }
+  .live-workspace .st-nav a {
+    min-height: 44px;
+  }
+  .live-workspace
+    #main-content
+    :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+    font-size: 16px;
+  }
+}
+
+.judgeBand progress {
+  appearance: none;
+  background: #38383c;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.judgeBand progress::-webkit-progress-bar {
+  background: #38383c;
+}
+.judgeBand progress::-webkit-progress-value {
+  background: #bdaaff;
+}
+.judgeBand progress::-moz-progress-bar {
+  background: #bdaaff;
+}
+.live-workspace .deskNav select {
+  max-width: 100%;
+}
+.live-workspace .reportDetails form input {
+  min-width: 0;
+  flex: 1;
+}
+.live-workspace .reportDetails form button {
+  min-height: 42px;
+}
+.live-workspace .reportDetails[open] .filterStrip {
+  margin-bottom: 16px;
+}
+@media (max-width: 660px) {
+  .live-workspace .deskNav select {
+    width: 100%;
+  }
+  .live-workspace .reportDetails summary {
+    min-height: 44px;
   }
 }

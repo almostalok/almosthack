@@ -56,7 +56,7 @@ export function useRegistrations({ hackathonId, initialFilters }: UseRegistratio
     queryKey: ['roster', hackathonId],
     queryFn: () => apiClient.get<{ participants: ParticipantItem[] }>(base),
   });
-  const allParticipants = roster?.participants || [];
+  const allParticipants = useMemo(() => roster?.participants || [], [roster?.participants]);
   const decide = (ids: string[], status: string, reason?: string) =>
     apiClient.post(base + '/registration', { ids, status, reason });
   // Filtered participants calculation

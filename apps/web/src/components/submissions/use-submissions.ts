@@ -97,7 +97,7 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
     enabled: Boolean(hackathonId),
   });
 
-  const allSubmissions = serverSubmissions || [];
+  const allSubmissions = useMemo(() => serverSubmissions || [], [serverSubmissions]);
 
   // Filtered Submissions
   const filteredSubmissions = useMemo(() => {

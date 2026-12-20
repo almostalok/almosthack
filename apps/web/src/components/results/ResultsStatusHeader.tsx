@@ -47,21 +47,21 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
         return (
           <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-[6px] bg-[#E2EBDD] text-[#028051] border border-[#B8CEB0]">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            RESULTS PUBLISHED (LIVE)
+            Published
           </span>
         );
       case 'APPROVED':
         return (
           <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-[6px] bg-[#DBEAFE] text-[#1E40AF] border border-[#BFDBFE]">
             <Lock className="w-3.5 h-3.5" />
-            RESULTS FINALIZED & LOCKED
+            Approved
           </span>
         );
       case 'READY_FOR_APPROVAL':
         return (
           <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-[6px] bg-[#FFF4DC] text-[#785A12] border border-[#F0D597]">
             <Clock className="w-3.5 h-3.5" />
-            PROVISIONAL (READY FOR APPROVAL)
+            Ready for approval
           </span>
         );
       case 'CALCULATING':
@@ -74,7 +74,7 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
       default:
         return (
           <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-[6px] bg-[#F7F4EA] text-[#6D7068] border border-[#DCDDD3]">
-            DRAFT / PENDING EVALUATIONS
+            Draft
           </span>
         );
     }
@@ -84,15 +84,17 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
     <div className="p-5 rounded-[12px] border border-[#DCDDD3] bg-[#FFFDF8] shadow-xs text-left space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#DCDDD3] pb-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Trophy className="w-5 h-5 text-[#028051]" />
             <h2 className="text-lg sm:text-xl font-heading font-extrabold text-[#171914] tracking-tight">
-              Official Hackathon Results & Leaderboard
+              Publication
             </h2>
             {getStatusBadge()}
           </div>
           <p className="text-xs text-[#6D7068] font-body">
-            Calibrated consensus outcomes, official track podiums, and certified winner records.
+            {status === 'PUBLISHED'
+              ? 'Participants can now view the standings.'
+              : 'Check the rankings and awards before publishing.'}
           </p>
         </div>
 
@@ -150,38 +152,41 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
       </div>
 
       {/* Summary KPI Counters */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-        <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Ranked Pool</span>
-          <div className="text-base font-heading font-extrabold text-[#171914]">
-            {totalSubmissions} Submissions
+      <details className="reportDetails">
+        <summary>Ranking details</summary>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+          <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
+            <span className="text-[10px] uppercase font-bold text-[#6D7068]">Ranked Pool</span>
+            <div className="text-base font-heading font-extrabold text-[#171914]">
+              {totalSubmissions} Submissions
+            </div>
           </div>
-        </div>
 
-        <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">
-            Submitted evaluations
-          </span>
-          <div className="text-base font-heading font-extrabold text-[#028051]">
-            {readiness.completedEvaluations}
+          <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
+            <span className="text-[10px] uppercase font-bold text-[#6D7068]">
+              Submitted evaluations
+            </span>
+            <div className="text-base font-heading font-extrabold text-[#028051]">
+              {readiness.completedEvaluations}
+            </div>
           </div>
-        </div>
 
-        <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Assigned Awards</span>
-          <div className="text-base font-heading font-extrabold text-[#171914]">
-            {readiness.awardsAssignedCount} / {readiness.totalAwardsCount} Awards
+          <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
+            <span className="text-[10px] uppercase font-bold text-[#6D7068]">Assigned Awards</span>
+            <div className="text-base font-heading font-extrabold text-[#171914]">
+              {readiness.awardsAssignedCount} / {readiness.totalAwardsCount} Awards
+            </div>
           </div>
-        </div>
 
-        <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Results status</span>
-          <div className="text-base font-heading font-extrabold text-[#028051] flex items-center gap-1">
-            <ShieldCheck className="w-4 h-4" />
-            {status.replaceAll('_', ' ')}
+          <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
+            <span className="text-[10px] uppercase font-bold text-[#6D7068]">Results status</span>
+            <div className="text-base font-heading font-extrabold text-[#028051] flex items-center gap-1">
+              <ShieldCheck className="w-4 h-4" />
+              {status.replaceAll('_', ' ')}
+            </div>
           </div>
         </div>
-      </div>
+      </details>
     </div>
   );
 };

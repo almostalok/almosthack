@@ -103,7 +103,7 @@ export const RegistrationsManagementView: React.FC<RegistrationsManagementViewPr
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-                Registrations & Builders
+                Registrations
               </h1>
               <span className="text-xs font-mono font-bold bg-[#E2EBDD] text-[#274535] px-2.5 py-0.5 rounded-[6px] border border-[#B8CEB0]">
                 {metrics.total} Registered

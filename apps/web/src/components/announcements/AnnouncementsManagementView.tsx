@@ -27,8 +27,7 @@ export const AnnouncementsManagementView: React.FC<AnnouncementsManagementViewPr
 }) => {
   const router = useRouter();
   const { user } = useAuth();
-  const isOrganizer =
-    user?.roles?.some((r) => r === 'ORGANIZER' || r === 'ADMIN') ?? true;
+  const isOrganizer = user?.roles?.some((r) => r === 'ORGANIZER' || r === 'ADMIN') ?? true;
 
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
@@ -77,7 +76,7 @@ export const AnnouncementsManagementView: React.FC<AnnouncementsManagementViewPr
   const breadcrumbs = [
     { label: 'Hackathons', href: '/hackathons' },
     { label: hackathon?.name || 'Workspace', href: `/hackathons/${hackathonId}` },
-    { label: 'Announcements & Communication', active: true },
+    { label: 'Announcements', active: true },
   ];
 
   const handleOpenDetail = (a: AnnouncementEntity) => {
@@ -116,11 +115,11 @@ export const AnnouncementsManagementView: React.FC<AnnouncementsManagementViewPr
             <div className="flex items-center gap-2.5">
               <Megaphone className="w-6 h-6 text-[#028051]" />
               <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-                Announcements & Communication
+                Announcements
               </h1>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Broadcast event updates, deadline extensions, judging notifications, and milestone alerts.
+              Send an update now or schedule it for later.
             </p>
           </div>
 
@@ -139,7 +138,10 @@ export const AnnouncementsManagementView: React.FC<AnnouncementsManagementViewPr
       </div>
 
       {/* Summary KPI Cards */}
-      <AnnouncementSummaryCards metrics={metrics} />
+      <details className="reportDetails">
+        <summary>Delivery summary</summary>
+        <AnnouncementSummaryCards metrics={metrics} />
+      </details>
 
       {/* Toolbar */}
       <AnnouncementToolbar

@@ -84,7 +84,7 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
     <div
       className="space-y-6 max-w-7xl mx-auto text-left"
       role="region"
-      aria-label="Submissions Review Workspace"
+      aria-label="Project submissions Workspace"
     >
       {error && <p role="alert">{error.message}</p>}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
@@ -94,7 +94,7 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-                Submissions Review
+                Project submissions
               </h1>
               <span className="text-xs font-mono font-bold bg-[#E2EBDD] text-[#274535] px-2.5 py-0.5 rounded-[6px] border border-[#B8CEB0]">
                 {metrics.total} Projects

@@ -1,14 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  FileCode2,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Award,
-  ArrowRight,
-} from 'lucide-react';
+import { FileCode2, CheckCircle2, Clock, AlertTriangle, Award, ArrowRight } from 'lucide-react';
 import { SubmissionMetrics } from './submissions-types';
 
 export interface SubmissionSummaryMetricsProps {
@@ -90,7 +83,8 @@ export const SubmissionSummaryMetrics: React.FC<SubmissionSummaryMetricsProps> =
           <div className="flex items-center gap-2 font-mono">
             <AlertTriangle className="w-4 h-4 shrink-0 text-[#D97706]" />
             <span>
-              <strong>{metrics.needsAttention} submissions</strong> have missing requirements, unverified repositories, or integrity flags.
+              <strong>{metrics.needsAttention} submissions</strong> have missing requirements,
+              unverified repositories, or integrity flags.
             </span>
           </div>
           <button
@@ -105,14 +99,15 @@ export const SubmissionSummaryMetrics: React.FC<SubmissionSummaryMetricsProps> =
       )}
 
       {/* 5-Card Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="filterStrip">
         {cards.map((card) => {
-          const Icon = card.icon;
           const isCardActive =
             (card.id === 'TOTAL' && activeStatus === 'ALL' && activeReadiness === 'ALL') ||
             (card.id === 'READY' && activeReadiness === 'READY') ||
             (card.id === 'NEEDS_ATTN' && activeReadiness === 'NEEDS_ATTENTION') ||
-            (card.id === 'SUBMITTED' && activeStatus === 'SUBMITTED' && activeReadiness === 'ALL') ||
+            (card.id === 'SUBMITTED' &&
+              activeStatus === 'SUBMITTED' &&
+              activeReadiness === 'ALL') ||
             (card.id === 'DRAFTS' && activeStatus === 'DRAFT' && activeReadiness === 'ALL');
 
           return (
@@ -120,37 +115,10 @@ export const SubmissionSummaryMetrics: React.FC<SubmissionSummaryMetricsProps> =
               key={card.id}
               type="button"
               onClick={() => onSelectMetric(card.status, card.readiness)}
-              className={`p-3.5 rounded-[10px] border transition-all text-left flex flex-col justify-between gap-2 shadow-2xs hover:border-[#B8CEB0] cursor-pointer ${
-                isCardActive
-                  ? `${card.activeBorder} ring-1 ring-inset ring-[#028051]/30`
-                  : 'bg-[#FFFDF8] border-[#DCDDD3] hover:bg-[#F7F4EA]'
-              }`}
+              aria-pressed={isCardActive}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068]">
-                  {card.label}
-                </span>
-                <div
-                  className={`w-6 h-6 rounded-[5px] flex items-center justify-center shrink-0 ${card.badgeColor}`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-              </div>
-
-              <div className="flex items-baseline gap-2">
-                <span
-                  className={`text-xl sm:text-2xl font-heading font-extrabold ${
-                    isCardActive ? card.activeText : 'text-[#171914]'
-                  }`}
-                >
-                  {card.value.toLocaleString()}
-                </span>
-                {isCardActive && (
-                  <span className="text-[10px] font-mono font-semibold text-[#028051]">
-                    Active
-                  </span>
-                )}
-              </div>
+              {card.label}
+              <span>{card.value.toLocaleString()}</span>
             </button>
           );
         })}

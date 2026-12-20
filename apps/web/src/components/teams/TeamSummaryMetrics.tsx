@@ -53,7 +53,7 @@ export const TeamSummaryMetrics: React.FC<TeamSummaryMetricsProps> = ({
     {
       id: 'SOLO',
       tab: 'TEAMS' as const,
-      label: 'Solo Squads',
+      label: 'Solo',
       value: metrics.soloTeams,
       icon: UserCheck,
       badgeColor: 'text-[#475569] bg-[#F1F5F9]',
@@ -76,11 +76,13 @@ export const TeamSummaryMetrics: React.FC<TeamSummaryMetricsProps> = ({
     <div className="space-y-3" role="region" aria-label="Teams Operational Metrics & Attention">
       {/* Contextual Actionable Attention Banners */}
       {metrics.unassignedParticipants > 0 && activeTab !== 'UNASSIGNED' && (
-        <div className="p-3 bg-[#FFF4DC] border border-[#F0D597] rounded-[10px] flex items-center justify-between gap-3 text-xs text-[#785A12] shadow-2xs animate-in fade-in duration-150">
+        <div className="p-3 bg-[#FFF4DC] border border-[#F0D597] rounded-[10px] flex flex-wrap items-center justify-between gap-3 text-xs text-[#785A12] shadow-2xs animate-in fade-in duration-150">
           <div className="flex items-center gap-2 font-mono">
             <AlertTriangle className="w-4 h-4 shrink-0 text-[#D97706]" />
             <span>
-              <strong>{metrics.unassignedParticipants} participants</strong> are registered without a team squad.
+              {metrics.unassignedParticipants === 1
+                ? 'One person needs a team.'
+                : metrics.unassignedParticipants + ' people need a team.'}
             </span>
           </div>
           <button
@@ -88,18 +90,19 @@ export const TeamSummaryMetrics: React.FC<TeamSummaryMetricsProps> = ({
             onClick={() => onSelectTab('UNASSIGNED')}
             className="px-3 py-1 rounded-[6px] bg-[#FFFDF8] border border-[#F0D597] text-xs font-mono font-bold text-[#785A12] hover:bg-[#F7F4EA] flex items-center gap-1 cursor-pointer shrink-0"
           >
-            <span>View Unassigned Builders</span>
+            <span>Find teammates</span>
             <ArrowRight className="w-3 h-3" />
           </button>
         </div>
       )}
 
       {metrics.belowMinTeams > 0 && activeSizeFilter !== 'BELOW_MIN' && activeTab === 'TEAMS' && (
-        <div className="p-3 bg-[#FBE6E3] border border-[#F3C9B2] rounded-[10px] flex items-center justify-between gap-3 text-xs text-[#8B2C24] shadow-2xs animate-in fade-in duration-150">
+        <div className="p-3 bg-[#FBE6E3] border border-[#F3C9B2] rounded-[10px] flex flex-wrap items-center justify-between gap-3 text-xs text-[#8B2C24] shadow-2xs animate-in fade-in duration-150">
           <div className="flex items-center gap-2 font-mono">
             <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" />
             <span>
-              <strong>{metrics.belowMinTeams} teams</strong> have not met the minimum squad size requirement.
+              <strong>{metrics.belowMinTeams} teams</strong> have not met the minimum squad size
+              requirement.
             </span>
           </div>
           <button
@@ -117,9 +120,8 @@ export const TeamSummaryMetrics: React.FC<TeamSummaryMetricsProps> = ({
       )}
 
       {/* 5-Card Metrics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="filterStrip">
         {cards.map((card) => {
-          const Icon = card.icon;
           const isCardActive =
             (card.tab === 'UNASSIGNED' && activeTab === 'UNASSIGNED') ||
             (card.tab === 'TEAMS' && activeTab === 'TEAMS' && activeSizeFilter === card.id);
@@ -136,37 +138,10 @@ export const TeamSummaryMetrics: React.FC<TeamSummaryMetricsProps> = ({
                   onSelectSizeFilter(card.id);
                 }
               }}
-              className={`p-3.5 rounded-[10px] border transition-all text-left flex flex-col justify-between gap-2 shadow-2xs hover:border-[#B8CEB0] cursor-pointer ${
-                isCardActive
-                  ? `${card.activeBorder} ring-1 ring-inset ring-[#028051]/30`
-                  : 'bg-[#FFFDF8] border-[#DCDDD3] hover:bg-[#F7F4EA]'
-              }`}
+              aria-pressed={isCardActive}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068]">
-                  {card.label}
-                </span>
-                <div
-                  className={`w-6 h-6 rounded-[5px] flex items-center justify-center shrink-0 ${card.badgeColor}`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-              </div>
-
-              <div className="flex items-baseline gap-2">
-                <span
-                  className={`text-xl sm:text-2xl font-heading font-extrabold ${
-                    isCardActive ? card.activeText : 'text-[#171914]'
-                  }`}
-                >
-                  {card.value.toLocaleString()}
-                </span>
-                {isCardActive && (
-                  <span className="text-[10px] font-mono font-semibold text-[#028051]">
-                    Active
-                  </span>
-                )}
-              </div>
+              {card.label}
+              <span>{card.value.toLocaleString()}</span>
             </button>
           );
         })}

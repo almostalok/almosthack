@@ -66,8 +66,8 @@ export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
         maxTeamSize: number;
       }>(base),
   });
-  const allTeams = roster?.teams || [],
-    localUnassigned = roster?.unassigned || [],
+  const allTeams = useMemo(() => roster?.teams || [], [roster?.teams]),
+    localUnassigned = useMemo(() => roster?.unassigned || [], [roster?.unassigned]),
     minTeamSize = roster?.minTeamSize || 1,
     maxTeamSize = roster?.maxTeamSize || 4;
   // Filtered Teams

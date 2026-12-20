@@ -64,13 +64,8 @@ export const RegistrationSummaryMetrics: React.FC<RegistrationSummaryMetricsProp
   ];
 
   return (
-    <div
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
-      role="region"
-      aria-label="Registration Summary Metrics"
-    >
+    <div className="filterStrip" role="region" aria-label="Registration Summary Metrics">
       {cards.map((card) => {
-        const Icon = card.icon;
         const isActive = activeStatus === card.id;
 
         return (
@@ -78,37 +73,10 @@ export const RegistrationSummaryMetrics: React.FC<RegistrationSummaryMetricsProp
             key={card.id}
             type="button"
             onClick={() => onSelectStatus(card.id)}
-            className={`p-3.5 rounded-[10px] border transition-all text-left flex flex-col justify-between gap-2 shadow-2xs hover:border-[#B8CEB0] cursor-pointer ${
-              isActive
-                ? `${card.activeBorder} ring-1 ring-inset ring-[#028051]/30`
-                : 'bg-[#FFFDF8] border-[#DCDDD3] hover:bg-[#F7F4EA]'
-            }`}
+            aria-pressed={isActive}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068]">
-                {card.label}
-              </span>
-              <div
-                className={`w-6 h-6 rounded-[5px] flex items-center justify-center shrink-0 ${card.badgeColor}`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-              </div>
-            </div>
-
-            <div className="flex items-baseline gap-2">
-              <span
-                className={`text-xl sm:text-2xl font-heading font-extrabold ${
-                  isActive ? card.activeText : 'text-[#171914]'
-                }`}
-              >
-                {card.value.toLocaleString()}
-              </span>
-              {isActive && (
-                <span className="text-[10px] font-mono font-semibold text-[#028051]">
-                  Active Filter
-                </span>
-              )}
-            </div>
+            {card.label}
+            <span>{card.value.toLocaleString()}</span>
           </button>
         );
       })}

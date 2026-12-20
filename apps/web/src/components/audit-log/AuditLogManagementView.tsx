@@ -58,10 +58,7 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
   } = useAuditLog({ hackathonId });
 
   const breadcrumbs = isGlobal
-    ? [
-        { label: 'Platform' },
-        { label: 'Verifiable Audit Ledger', active: true },
-      ]
+    ? [{ label: 'Platform' }, { label: 'Verifiable Audit Ledger', active: true }]
     : [
         { label: 'Hackathons', href: '/hackathons' },
         {
@@ -86,9 +83,7 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-6 h-6 text-[#028051]" />
               <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-                {isGlobal
-                  ? 'Verifiable System Ledger'
-                  : 'Audit Log & Activity History'}
+                {isGlobal ? 'System audit log' : 'Audit log'}
               </h1>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
@@ -103,11 +98,7 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
               variant="secondary"
               size="sm"
               onClick={() => refetch()}
-              leftIcon={
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
-                />
-              }
+              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
               className="text-xs font-mono h-8"
             >
               Refresh
@@ -129,7 +120,10 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
       </div>
 
       {/* Summary KPI Cards */}
-      <AuditLogSummaryCards metrics={metrics} />
+      <details className="reportDetails">
+        <summary>Activity breakdown</summary>
+        <AuditLogSummaryCards metrics={metrics} />
+      </details>
 
       {/* Toolbar */}
       <AuditLogToolbar
@@ -152,11 +146,7 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
       </div>
 
       {/* Proof & Diff Drawer */}
-      <AuditLogDetailDrawer
-        isOpen={isDetailOpen}
-        log={selectedLog}
-        onClose={closeDetail}
-      />
+      <AuditLogDetailDrawer isOpen={isDetailOpen} log={selectedLog} onClose={closeDetail} />
     </div>
   );
 };

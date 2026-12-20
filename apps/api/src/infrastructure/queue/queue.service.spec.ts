@@ -1,3 +1,4 @@
+jest.mock('bullmq',()=>({Queue:jest.fn(()=>({on:jest.fn(),add:jest.fn(),close:jest.fn().mockResolvedValue(undefined)}))}))
 import { Test, TestingModule } from '@nestjs/testing';
 import { QueueService } from './queue.service';
 import { RedisService } from '../redis/redis.service';

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import {
   Injectable,
+  Optional,
   Logger,
   UnauthorizedException,
   ForbiddenException,
@@ -8,6 +10,8 @@ import {
   UnprocessableEntityException,
   BadGatewayException,
 } from '@nestjs/common';
+
+import { QueueService } from '../../infrastructure/queue/queue.service';
 
 export interface GitHubUserResponse {
   id: number;
@@ -18,6 +22,8 @@ export interface GitHubUserResponse {
 }
 
 export interface GitHubRepoResponse {
+  localHead?: string;
+  checkedAt?: string;
   id: number;
   name: string;
   full_name: string;
@@ -38,6 +44,50 @@ export interface GitHubRepoResponse {
 @Injectable()
 export class GitHubProviderService {
   private readonly logger = new Logger(GitHubProviderService.name);
+
+  constructor(@Optional() private readonly queues?: QueueService) {}
+
+  private localCli(token: string) {
+    if (!token.startsWith('almosthack-local-gh:')) return false;
+    if (
+      process.env.NODE_ENV !== 'development' ||
+      process.env.ALMOSTHACK_LOCAL_DEMO !== '1' ||
+      !process.env.ALMOSTHACK_GH_ID ||
+      token !== 'almosthack-local-gh:' + process.env.ALMOSTHACK_GH_ID
+    )
+      throw new ForbiddenException('Start the local profile with the linked GitHub CLI account.');
+    return true;
+  }
+
+  private async publicRepo(owner: string, name: string): Promise<GitHubRepoResponse> {
+    if (
+      owner.toLowerCase() !== process.env.ALMOSTHACK_GH_OWNER?.toLowerCase() ||
+      !/^[a-z0-9_.-]{1,100}$/i.test(name) ||
+      name === '.' ||
+      name === '..'
+    )
+      throw new ForbiddenException('Use a public repository owned by the linked GitHub account.');
+    if (!this.queues) throw new BadGatewayException('GitHub queue unavailable.');
+    const queue = this.queues.getQueue('github-public');
+    const job = await this.queues.addJob('github-public', 'head', { name }, { attempts: 1 });
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const result = await queue.getJob(job.id!);
+      if (result?.failedReason)
+        throw new BadGatewayException('Check the public repository name and GitHub CLI sign-in.');
+      const repo = result?.returnvalue as GitHubRepoResponse | undefined;
+      if (
+        repo?.localHead &&
+        /^[a-f0-9]{40}$/.test(repo.localHead) &&
+        repo.private === false &&
+        repo.full_name.toLowerCase() === (owner + '/' + name).toLowerCase() &&
+        String(repo.owner.id) === process.env.ALMOSTHACK_GH_ID
+      )
+        return repo;
+    }
+    throw new BadGatewayException('GitHub lookup timed out. Check the local worker and retry.');
+  }
 
   private get clientId(): string {
     return process.env.GITHUB_CLIENT_ID || 'mock_github_client_id';
@@ -62,7 +112,10 @@ export class GitHubProviderService {
     return `${baseUrl}?${params.toString()}`;
   }
 
-  public async exchangeCodeForToken(code: string, redirectUri?: string): Promise<{ accessToken: string; tokenType: string; scope: string }> {
+  public async exchangeCodeForToken(
+    code: string,
+    redirectUri?: string
+  ): Promise<{ accessToken: string; tokenType: string; scope: string }> {
     const url = 'https://github.com/login/oauth/access_token';
     const payload: Record<string, string> = {
       client_id: this.clientId,
@@ -95,7 +148,9 @@ export class GitHubProviderService {
       const data = (await response.json()) as any;
 
       if (data.error || !data.access_token) {
-        this.logger.warn(`GitHub OAuth token exchange error: ${data.error_description || data.error || 'Unknown error'}`);
+        this.logger.warn(
+          `GitHub OAuth token exchange error: ${data.error_description || data.error || 'Unknown error'}`
+        );
         throw new UnauthorizedException({
           code: 'INVALID_OAUTH_CODE',
           message: data.error_description || 'Invalid or expired authorization code.',
@@ -138,11 +193,49 @@ export class GitHubProviderService {
     });
   }
 
-  public async getRepository(accessToken: string, owner: string, repo: string): Promise<GitHubRepoResponse> {
-    return this.githubFetch<GitHubRepoResponse>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, accessToken);
+  async getBranchHead(token: string, repositoryId: string, branch: string) {
+    if (this.localFixture(token)) return this.localSha(repositoryId);
+    const commit = await this.githubFetch<{ sha: string }>(
+      `/repositories/${encodeURIComponent(repositoryId)}/commits/${encodeURIComponent(branch)}`,
+      token
+    );
+    return commit.sha;
   }
 
-  public async verifyRepositoryAccess(accessToken: string, owner: string, repo: string): Promise<GitHubRepoResponse> {
+  public async getRepository(
+    accessToken: string,
+    owner: string,
+    repo: string
+  ): Promise<GitHubRepoResponse> {
+    if (this.localCli(accessToken)) return this.publicRepo(owner, repo);
+    if (this.localFixture(accessToken)) {
+      if (owner !== 'demo' || !/^[a-z0-9-]{2,70}$/.test(repo))
+        throw new NotFoundException(
+          'Use demo/ followed by a project slug, for example demo/civic-lens.'
+        );
+      const id = createHash('sha256').update(repo).digest().readUInt32BE();
+      return {
+        id,
+        name: repo,
+        full_name: owner + '/' + repo,
+        html_url: 'http://localhost:3000/local-demo?repo=' + repo,
+        default_branch: 'main',
+        private: false,
+        owner: { id: 1, login: owner },
+        permissions: { push: true },
+      };
+    }
+    return this.githubFetch<GitHubRepoResponse>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      accessToken
+    );
+  }
+
+  public async verifyRepositoryAccess(
+    accessToken: string,
+    owner: string,
+    repo: string
+  ): Promise<GitHubRepoResponse> {
     const repository = await this.getRepository(accessToken, owner, repo);
 
     // Verify user has push or admin permissions on the repository
@@ -157,6 +250,7 @@ export class GitHubProviderService {
   }
 
   public async revokeToken(accessToken: string): Promise<void> {
+    if (this.localFixture(accessToken) || this.localCli(accessToken)) return;
     if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
       return;
     }
@@ -178,19 +272,101 @@ export class GitHubProviderService {
     }
   }
 
-  private async githubFetch<T>(
-    path: string,
-    accessToken: string,
-    init?: RequestInit
-  ): Promise<T> {
+  private localSha(id: string) {
+    return createHash('sha256')
+      .update('local-source-' + id)
+      .digest('hex')
+      .slice(0, 40);
+  }
+  private localFixture(token: string) {
+    if (token !== 'almosthack-fixture-only') return false;
+    if (process.env.ALMOSTHACK_LOCAL_DEMO !== '1' || process.env.NODE_ENV !== 'development')
+      throw new ForbiddenException('Demo repositories require the isolated local profile.');
+    return true;
+  }
+  async readSnapshot(token: string, repositoryId: string, commit: string) {
+    if (this.localFixture(token)) {
+      if (commit !== this.localSha(repositoryId))
+        throw new NotFoundException('Unknown demo commit.');
+      return [
+        {
+          path: 'src/project.ts',
+          content: `export const project="${repositoryId}";\nexport function countOpen(items: {closed:boolean}[]) { return items.filter(row=>!row.closed).length; }`,
+        },
+      ];
+    }
+    if (!/^\d+$/.test(repositoryId) || !/^[a-f0-9]{40}$/i.test(commit))
+      throw new UnprocessableEntityException('Invalid GitHub snapshot');
+    const base = '/repositories/' + repositoryId + '/git/';
+    type Entry = { path: string; type: string; mode: string; size?: number; sha: string };
+    const tree = await this.githubFetch<{ tree: Entry[]; truncated: boolean }>(
+      base + 'trees/' + commit + '?recursive=1',
+      token
+    );
+    const candidates = tree.tree.filter(
+      (f) =>
+        f.type === 'blob' &&
+        f.mode.startsWith('100') &&
+        /\.(tsx?|jsx?|mjs|cjs|py|go|java|rs|cpp|c|h|cs|swift|kt|rb|php|vue|svelte)$/i.test(
+          f.path
+        ) &&
+        !/(^|\/)(node_modules|\.next|vendor|dist|build|coverage|target)\/|\.min\.js$/i.test(f.path)
+    );
+    if (
+      tree.truncated ||
+      candidates.length > 120 ||
+      candidates.some((f) => (!f.size && f.size !== 0) || f.size! > 262144) ||
+      candidates.reduce((n, f) => n + (f.size || 0), 0) > 2097152
+    )
+      throw new UnprocessableEntityException(
+        'Snapshot exceeds review limits. Manual review required.'
+      );
+    const files: { path: string; content: string }[] = [];
+    for (let i = 0; i < candidates.length; i += 4) {
+      const batch = await Promise.all(
+        candidates.slice(i, i + 4).map(async (f) => {
+          if (!/^[a-f0-9]{40}$/i.test(f.sha))
+            throw new UnprocessableEntityException('Invalid blob reference');
+          const blob = await this.githubFetch<{ encoding: string; content: string; sha: string }>(
+            base + 'blobs/' + f.sha,
+            token
+          );
+          if (blob.encoding !== 'base64' || blob.sha !== f.sha)
+            throw new UnprocessableEntityException('GitHub source unavailable');
+          const bytes = Buffer.from(blob.content, 'base64');
+          if (bytes.length !== f.size || bytes.includes(0))
+            throw new UnprocessableEntityException('Invalid source file');
+          return { path: f.path, content: bytes.toString('utf8') };
+        })
+      );
+      files.push(...batch);
+    }
+    if (!files.some((f) => f.content.trim()))
+      throw new UnprocessableEntityException(
+        'No supported source files found. Manual review required.'
+      );
+    return files;
+  }
+
+  private async githubFetch<T>(path: string, accessToken: string, init?: RequestInit): Promise<T> {
+    if (this.localFixture(accessToken)) throw new ForbiddenException('Use a demo repository.');
+    const cli = this.localCli(accessToken);
+    if (
+      cli &&
+      (init ||
+        !/^\/repositories\/\d+\/git\/(trees|blobs)\/[a-f0-9]{40}(?:\?recursive=1)?$/.test(path))
+    )
+      throw new ForbiddenException('The local GitHub connection only reads public repositories.');
     const url = `https://api.github.com${path.startsWith('/') ? path : `/${path}`}`;
 
     try {
       const response = await fetch(url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(15000),
         ...init,
         headers: {
           Accept: 'application/vnd.github.v3+json',
-          Authorization: `Bearer ${accessToken}`,
+          ...(cli ? {} : { Authorization: `Bearer ${accessToken}` }),
           'User-Agent': 'AlmostHack-App',
           'Content-Type': 'application/json',
           ...init?.headers,
@@ -236,7 +412,8 @@ export class GitHubProviderService {
     if (status === 401) {
       throw new UnauthorizedException({
         code: 'GITHUB_TOKEN_EXPIRED',
-        message: 'Your GitHub access token is invalid or has expired. Please reconnect your GitHub account.',
+        message:
+          'Your GitHub access token is invalid or has expired. Please reconnect your GitHub account.',
       });
     }
 

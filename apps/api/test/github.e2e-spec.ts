@@ -375,6 +375,13 @@ describe('GitHub Integration & Repository Orchestration E2E (S2-06)', () => {
       expect(res.body.data.id).toBe(provisionedRepoId);
     });
 
+    it('keeps connected repositories private to active members', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/teams/${teamId}/repository`)
+        .set('Cookie', otherUserCookie)
+        .expect(403);
+    });
+
     it('13. should allow querying team repository state', async () => {
       const res = await request(app.getHttpServer())
         .get(`/api/v1/teams/${teamId}/repository`)

@@ -63,7 +63,7 @@ export class RepositoriesController {
     // If frontend redirect is expected in browser flow, redirect safely
     const appUrl = process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000';
     if (result.teamId) {
-      res.redirect(`${appUrl}/teams/${result.teamId}?github=connected`);
+      res.redirect(`${appUrl}/repositories?team=${encodeURIComponent(result.teamId)}&github=connected`);
       return;
     }
 
@@ -83,6 +83,11 @@ export class RepositoriesController {
    * GET /api/v1/teams/:teamId/repository
    * Gets active repository connected to a team.
    */
+  @Get('teams/:teamId/repository/head')
+  public async getRepositoryHead(@CurrentUser() user: { id: string }, @Param('teamId') teamId: string) {
+    return this.repositoriesService.getRepositoryHead(teamId, user.id);
+  }
+
   @Get('teams/:teamId/repository')
   public async getTeamRepository(
     @CurrentUser() user: { id: string },

@@ -224,7 +224,7 @@ export class RepositoriesService {
     return { success: true };
   }
 
-  public async getGitHubConnectionStatus(userId: string): Promise<GitHubConnectionStatus> {
+  public async getGitHubConnectionStatus(userId: string): Promise<GitHubConnectionStatus & {connectionMode?: string}> {
     const account = await this.prisma.gitHubAccount.findUnique({
       where: { userId },
     });
@@ -235,15 +235,29 @@ export class RepositoriesService {
 
     return {
       isConnected: true,
+      connectionMode: account.githubUserId.startsWith("local-") ? "fixture" : account.scopes.includes("local:public-read") ? "cli" : "oauth",
       githubUsername: account.githubUsername,
       githubAvatarUrl: account.githubAvatarUrl,
       connectedAt: account.connectedAt.toISOString(),
     };
   }
 
+  public async getRepositoryHead(teamId: string, userId: string) {
+    const repo = await this.getTeamRepository(teamId, userId);
+    if (!repo) throw new NotFoundException('Connect a repository first.');
+    const account = await this.prisma.gitHubAccount.findUnique({where: {userId}});
+    if (!account?.scopes.includes('local:public-read') || account.githubUsername !== repo.ownerLogin)
+      throw new ForbiddenException('Use the linked GitHub account.');
+    const token = this.credentialService.decryptToken(account.accessTokenEncrypted);
+    const current = await this.githubProvider.getRepository(token, repo.ownerLogin, repo.repositoryName);
+    if (String(current.id) !== repo.providerRepositoryId || !current.localHead)
+      throw new ConflictException('The linked repository changed. Reconnect the repository.');
+    return {sha: current.localHead, checkedAt: current.checkedAt, branch: current.default_branch};
+  }
+
   public async getTeamRepository(
     teamId: string,
-    _userId: string
+    userId: string
   ): Promise<TeamRepositoryEntity | null> {
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },
@@ -257,6 +271,10 @@ export class RepositoriesService {
         code: 'TEAM_NOT_FOUND',
         message: 'Team not found.',
       });
+    }
+
+    if (!team.members.some(member=>member.userId===userId)) {
+      throw new ForbiddenException('Only active team members can view this repository.');
     }
 
     const repo = await this.prisma.teamRepository.findFirst({

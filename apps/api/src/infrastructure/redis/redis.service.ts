@@ -16,7 +16,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     this.client = new Redis(redisUrl, {
       maxRetriesPerRequest: null, // Required by BullMQ
       enableReadyCheck: true,
-      lazyConnect: false,
+      lazyConnect: process.env.NODE_ENV === 'test' || process.env.ALMOSTHACK_LOCAL_DEMO === '1',
     });
 
     this.client.on('connect', () => {
@@ -32,7 +32,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (this.client) {
       this.logger.log('Disconnecting Redis client...');
       try {
-        await this.client.quit();
+        if (this.client.status && this.client.status !== 'ready') this.client.disconnect();
+        else await this.client.quit();
         this.logger.log('Redis client disconnected cleanly');
       } catch (err: any) {
         this.logger.warn(`Error during Redis quit, forcing disconnect: ${err.message}`);

@@ -7,6 +7,13 @@ export class GitHubCredentialService {
   private readonly encryptionKey: Buffer;
 
   constructor() {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (!process.env.ENCRYPTION_KEY || process.env.ENCRYPTION_KEY.trim().length < 32)
+    )
+      throw new Error(
+        'Set a dedicated ENCRYPTION_KEY of at least 32 characters for GitHub credentials.'
+      );
     const rawKey =
       process.env.ENCRYPTION_KEY ||
       process.env.SESSION_SECRET ||
@@ -29,10 +36,7 @@ export class GitHubCredentialService {
     const iv = crypto.randomBytes(12); // 96-bit nonce for AES-GCM
     const cipher = crypto.createCipheriv('aes-256-gcm', this.encryptionKey, iv);
 
-    const encrypted = Buffer.concat([
-      cipher.update(plainTextToken, 'utf8'),
-      cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(plainTextToken, 'utf8'), cipher.final()]);
 
     const authTag = cipher.getAuthTag();
 
@@ -61,10 +65,7 @@ export class GitHubCredentialService {
     const decipher = crypto.createDecipheriv('aes-256-gcm', this.encryptionKey, iv);
     decipher.setAuthTag(authTag);
 
-    const decrypted = Buffer.concat([
-      decipher.update(encryptedText),
-      decipher.final(),
-    ]);
+    const decrypted = Buffer.concat([decipher.update(encryptedText), decipher.final()]);
 
     return decrypted.toString('utf8');
   }

@@ -4,6 +4,7 @@ import configuration from './config/configuration';
 import { validate } from './config/env.validation';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { InfrastructureTestProcessor } from './queues/infrastructure-test/infrastructure-test.processor';
+import { GitHubPublicProcessor } from './queues/github-public.processor';
 
 @Module({
   imports: [
@@ -14,6 +15,6 @@ import { InfrastructureTestProcessor } from './queues/infrastructure-test/infras
     }),
     RedisModule,
   ],
-  providers: [InfrastructureTestProcessor],
+  providers: [InfrastructureTestProcessor, GitHubPublicProcessor],
 })
 export class WorkerModule {}

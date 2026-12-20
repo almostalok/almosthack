@@ -1,3 +1,4 @@
+jest.mock('ioredis',()=>({__esModule:true,default:jest.fn(()=>({on:jest.fn(),ping:jest.fn(),quit:jest.fn().mockResolvedValue('OK'),disconnect:jest.fn()}))}))
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from './redis.service';

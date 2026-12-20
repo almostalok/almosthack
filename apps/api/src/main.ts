@@ -125,7 +125,14 @@ async function bootstrap() {
   process.once('SIGTERM', () => shutdownHandler('SIGTERM'));
   process.once('SIGINT', () => shutdownHandler('SIGINT'));
 
-  await app.listen(port);
+  if (process.env.ALMOSTHACK_LOCAL_DEMO === '1') {
+    if (nodeEnv !== 'development' || new URL(process.env.DATABASE_URL!).hostname !== '127.0.0.1') {
+      throw new Error('Local demo requires development mode and a loopback database.');
+    }
+    await app.listen(port, '127.0.0.1');
+  } else {
+    await app.listen(port);
+  }
   structuredLogger.log(`🚀 almosthack API engine running on port ${port} (env: ${nodeEnv})`, 'Bootstrap');
 }
 

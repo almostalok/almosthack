@@ -11,7 +11,7 @@ export interface SubmissionVelocityChartProps {
 export const SubmissionVelocityChart: React.FC<SubmissionVelocityChartProps> = ({
   velocityPoints,
 }) => {
-  const totalSubmissions = velocityPoints[velocityPoints.length - 1]?.cumulative || 84;
+  const totalSubmissions = velocityPoints[velocityPoints.length - 1]?.cumulative || 0;
   const deadlineCount = velocityPoints
     .filter((p) => p.isDeadlineWindow)
     .reduce((acc, p) => acc + p.count, 0);
@@ -40,13 +40,16 @@ export const SubmissionVelocityChart: React.FC<SubmissionVelocityChartProps> = (
       {/* Arrival Histogram */}
       <div className="grid grid-cols-6 gap-2 pt-2 text-center font-mono">
         {velocityPoints.map((pt) => {
-          const barHeightPercentage = Math.round((pt.count / 25) * 100);
+          const barHeightPercentage = Math.round(
+            (pt.count / Math.max(1, ...velocityPoints.map((p) => p.count))) * 100
+          );
 
           return (
-            <div key={pt.timeBucket} className="flex flex-col justify-end items-center gap-1.5 h-32">
-              <span className="text-[10px] font-bold text-[#171914]">
-                +{pt.count}
-              </span>
+            <div
+              key={pt.timeBucket}
+              className="flex flex-col justify-end items-center gap-1.5 h-32"
+            >
+              <span className="text-[10px] font-bold text-[#171914]">+{pt.count}</span>
 
               <div className="w-full bg-[#EAE7DC] rounded-[4px] h-20 flex items-end overflow-hidden p-0.5">
                 <div
@@ -57,17 +60,20 @@ export const SubmissionVelocityChart: React.FC<SubmissionVelocityChartProps> = (
                 />
               </div>
 
-              <span className="text-[10px] text-[#6D7068] truncate w-full">
-                {pt.label}
-              </span>
+              <span className="text-[10px] text-[#6D7068] truncate w-full">{pt.label}</span>
             </div>
           );
         })}
       </div>
 
       <div className="pt-2 border-t border-[#DCDDD3]/70 flex items-center justify-between text-[11px] font-mono text-[#6D7068]">
-        <span>Total Verified Projects: <strong className="text-[#171914]">{totalSubmissions}</strong></span>
-        <span>Deadline Window: <strong className="text-[#D97706]">{deadlineCount} projects (T-6h to T-0)</strong></span>
+        <span>
+          Total submitted projects: <strong className="text-[#171914]">{totalSubmissions}</strong>
+        </span>
+        <span>
+          Deadline Window:{' '}
+          <strong className="text-[#D97706]">{deadlineCount} projects (T-6h to T-0)</strong>
+        </span>
       </div>
     </div>
   );

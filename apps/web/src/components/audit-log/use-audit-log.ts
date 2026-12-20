@@ -11,11 +11,6 @@ import {
   AuditDateRange,
   AuditLogActor,
 } from './audit-log-types';
-import {
-  MOCK_AUDIT_LOGS,
-  MOCK_AUDIT_METRICS,
-  KNOWN_ACTORS,
-} from './audit-log-mock-data';
 
 export interface UseAuditLogOptions {
   hackathonId?: string;
@@ -44,21 +39,28 @@ export function useAuditLog({ hackathonId, initialFilters }: UseAuditLogOptions 
   } = useQuery<AuditLogItem[]>({
     queryKey: ['audit-logs', hackathonId, filters],
     queryFn: async () => {
-      try {
-        const res = await apiClient.getAuditLogs({
+      const { items } = await apiClient.get<{
+        items: (AuditLogItem & { metadata?: { hackathonId?: string } })[];
+      }>('/audit-logs', {
+        params: {
+          hackathonId,
           page: filters.page,
           limit: filters.limit,
-          targetEntity: filters.category === 'ALL' ? undefined : filters.category,
           actorId: filters.actorId === 'ALL' ? undefined : filters.actorId,
-        });
-
-        if (res && Array.isArray(res.items) && res.items.length > 0) {
-          return res.items;
-        }
-        return MOCK_AUDIT_LOGS;
-      } catch {
-        return MOCK_AUDIT_LOGS;
-      }
+        },
+      });
+      return items.map((log) => ({
+        ...log,
+        actor: log.actor || { name: 'System', email: log.actorEmail, id: log.actorId },
+        hackathonId: log.metadata?.hackathonId,
+        targetEntity: log.targetEntity
+          .toUpperCase()
+          .replace('JUDGEEVALUATION', 'EVALUATION')
+          .replace('PARTICIPANTREGISTRATION', 'PARTICIPANT')
+          .replace('RESULTSET', 'RESULT') as AuditTargetCategory,
+        targetLabel: log.targetEntity + ' · ' + log.targetId,
+        actionLabel: log.action.replaceAll('.', ' '),
+      }));
     },
   });
 
@@ -99,17 +101,13 @@ export function useAuditLog({ hackathonId, initialFilters }: UseAuditLogOptions 
       if (filters.search.trim()) {
         const q = filters.search.toLowerCase();
         const matchesActor =
-          log.actor.name.toLowerCase().includes(q) ||
-          log.actor.email.toLowerCase().includes(q);
+          log.actor.name.toLowerCase().includes(q) || log.actor.email.toLowerCase().includes(q);
         const matchesAction =
-          log.action.toLowerCase().includes(q) ||
-          log.actionLabel.toLowerCase().includes(q);
+          log.action.toLowerCase().includes(q) || log.actionLabel.toLowerCase().includes(q);
         const matchesTarget =
-          log.targetLabel.toLowerCase().includes(q) ||
-          log.targetId.toLowerCase().includes(q);
+          log.targetLabel.toLowerCase().includes(q) || log.targetId.toLowerCase().includes(q);
         const matchesId =
-          log.id.toLowerCase().includes(q) ||
-          log.checksum.toLowerCase().includes(q);
+          log.id.toLowerCase().includes(q) || log.checksum.toLowerCase().includes(q);
 
         if (!matchesActor && !matchesAction && !matchesTarget && !matchesId) {
           return false;
@@ -148,7 +146,7 @@ export function useAuditLog({ hackathonId, initialFilters }: UseAuditLogOptions 
   // Export CSV
   const exportCsv = useCallback(() => {
     const lines = [
-      'AlmostHack Verifiable Audit Log Proof Report',
+      'Stride Verifiable Audit Log Proof Report',
       `Scope: ${hackathonId || 'Global Platform'}`,
       `Generated At: ${new Date().toISOString()}`,
       '',
@@ -173,10 +171,21 @@ export function useAuditLog({ hackathonId, initialFilters }: UseAuditLogOptions 
     filters,
     updateFilters,
     resetFilters,
-    actors: KNOWN_ACTORS,
+    actors: Array.from(new Map(auditLogs.map((l) => [l.actorId, l.actor])).values()),
     auditLogs,
     filteredLogs,
-    metrics: MOCK_AUDIT_METRICS,
+    metrics: {
+      totalEvents: auditLogs.length,
+      configEvents: auditLogs.filter((l) => l.targetEntity === 'HACKATHON').length,
+      participantTeamEvents: auditLogs.filter((l) =>
+        ['TEAM', 'PARTICIPANT'].includes(l.targetEntity)
+      ).length,
+      judgingEvents: auditLogs.filter((l) => ['RESULT', 'EVALUATION'].includes(l.targetEntity))
+        .length,
+      credentialBroadcastEvents: auditLogs.filter((l) =>
+        ['CERTIFICATE', 'ANNOUNCEMENT'].includes(l.targetEntity)
+      ).length,
+    },
     isLoading,
     isError,
     refetch,

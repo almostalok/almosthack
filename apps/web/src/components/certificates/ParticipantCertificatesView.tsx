@@ -3,13 +3,25 @@
 import React, { useState } from 'react';
 import { Award, ShieldCheck, Download, Copy, Check, ExternalLink } from 'lucide-react';
 import { Button } from '@almosthack/ui';
-import { MOCK_CERTIFICATES } from './certificates-mock-data';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '../../lib/api-client';
 import { CertificateItem } from './certificates-types';
 import { CertificatePreviewModal } from './CertificatePreviewModal';
 
 export const ParticipantCertificatesView: React.FC = () => {
   // Filter for participant's own issued certificates
-  const myCertificates = MOCK_CERTIFICATES.filter((c) => c.status === 'ISSUED');
+  const {
+    data: myCertificates = [],
+    error,
+    isLoading,
+  } = useQuery({
+    queryKey: ['my-certificates'],
+    queryFn: async () =>
+      (await apiClient.get<CertificateItem[]>('/me/certificates')).map((c) => ({
+        ...c,
+        verificationUrl: location.origin + '/verify/' + c.verificationId,
+      })),
+  });
   const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -34,6 +46,13 @@ export const ParticipantCertificatesView: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {error ? (
+          <p role="alert">{error.message}</p>
+        ) : isLoading ? (
+          <p>Loading certificates…</p>
+        ) : !myCertificates.length ? (
+          <p>No issued certificates yet.</p>
+        ) : null}
         {myCertificates.map((cert) => (
           <div
             key={cert.id}
@@ -49,9 +68,7 @@ export const ParticipantCertificatesView: React.FC = () => {
                 </span>
               </div>
 
-              <h3 className="font-heading font-bold text-sm text-[#171914]">
-                {cert.title}
-              </h3>
+              <h3 className="font-heading font-bold text-sm text-[#171914]">{cert.title}</h3>
 
               <p className="text-xs text-[#6D7068]">
                 {cert.hackathonName} · Team: {cert.teamName || '—'}

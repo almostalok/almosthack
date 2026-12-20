@@ -101,7 +101,7 @@ export const DETERMINISTIC_WORKSPACE_DATA: SingleHackathonWorkspaceData = {
     id: 'htf-2026',
     name: 'Hack The Future 2026',
     slug: 'hack-the-future-2026',
-    organization: 'AlmostHack Global Foundation',
+    organization: 'Stride Global Foundation',
     description: 'Global flagship sprint for verified decentralized infrastructure and AI safety systems.',
     status: 'LIVE',
     format: 'ONLINE',

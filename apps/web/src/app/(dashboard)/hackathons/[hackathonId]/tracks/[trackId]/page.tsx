@@ -66,32 +66,28 @@ export default function HackathonTrackChallengesPage() {
   const { data: hackathon, isLoading: isLoadingHackathon } = useQuery<HackathonEntity>({
     queryKey: ['hackathon', hackathonId],
     queryFn: async () => {
-      const res = await apiClient.getHackathon(hackathonId);
-      return res.data;
+      return apiClient.getHackathon(hackathonId);
     },
   });
 
   const { data: lifecycle } = useQuery<HackathonLifecycleResponse>({
     queryKey: ['hackathon-lifecycle', hackathonId],
     queryFn: async () => {
-      const res = await apiClient.getHackathonLifecycle(hackathonId);
-      return res.data;
+      return apiClient.getHackathonLifecycle(hackathonId);
     },
   });
 
   const { data: track, isLoading: isLoadingTrack } = useQuery<HackathonTrackEntity>({
     queryKey: ['hackathon-track', hackathonId, trackId],
     queryFn: async () => {
-      const res = await apiClient.getHackathonTrack(hackathonId, trackId);
-      return res.data;
+      return apiClient.getHackathonTrack(hackathonId, trackId);
     },
   });
 
   const { data: challenges = [], isLoading: isLoadingChallenges } = useQuery<HackathonChallengeEntity[]>({
     queryKey: ['track-challenges', trackId],
     queryFn: async () => {
-      const res = await apiClient.getTrackChallenges(trackId);
-      return res.data;
+      return apiClient.getTrackChallenges(trackId);
     },
   });
 
@@ -104,7 +100,7 @@ export default function HackathonTrackChallengesPage() {
   // Mutations
   const createChallengeMutation = useMutation({
     mutationFn: async (payload: typeof formData) => {
-      const res = await apiClient.createTrackChallenge(trackId, {
+      return apiClient.createTrackChallenge(trackId, {
         name: payload.name,
         slug: payload.slug.trim() || undefined,
         description: payload.description.trim() || null,
@@ -115,7 +111,6 @@ export default function HackathonTrackChallengesPage() {
         resources: payload.resources.length > 0 ? payload.resources : undefined,
         status: payload.status,
       });
-      return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['track-challenges', trackId] });
@@ -135,7 +130,7 @@ export default function HackathonTrackChallengesPage() {
 
   const updateChallengeMutation = useMutation({
     mutationFn: async ({ challengeId, payload }: { challengeId: string; payload: typeof formData }) => {
-      const res = await apiClient.updateTrackChallenge(trackId, challengeId, {
+      return apiClient.updateTrackChallenge(trackId, challengeId, {
         name: payload.name,
         slug: payload.slug.trim() || undefined,
         description: payload.description.trim() || null,
@@ -146,7 +141,6 @@ export default function HackathonTrackChallengesPage() {
         resources: payload.resources,
         status: payload.status,
       });
-      return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['track-challenges', trackId] });
@@ -165,8 +159,7 @@ export default function HackathonTrackChallengesPage() {
 
   const deleteChallengeMutation = useMutation({
     mutationFn: async (challengeId: string) => {
-      const res = await apiClient.deleteTrackChallenge(trackId, challengeId);
-      return res.data;
+      return apiClient.deleteTrackChallenge(trackId, challengeId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['track-challenges', trackId] });
@@ -184,8 +177,7 @@ export default function HackathonTrackChallengesPage() {
 
   const reorderMutation = useMutation({
     mutationFn: async (items: { id: string; displayOrder: number }[]) => {
-      const res = await apiClient.reorderTrackChallenges(trackId, { items });
-      return res.data;
+      return apiClient.reorderTrackChallenges(trackId, { items });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['track-challenges', trackId] });
@@ -285,7 +277,7 @@ export default function HackathonTrackChallengesPage() {
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-8">
       {/* Breadcrumbs & Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Breadcrumbs
             items={[
@@ -295,7 +287,7 @@ export default function HackathonTrackChallengesPage() {
               { label: track?.name || 'Track', href: `/hackathons/${hackathonId}/tracks/${trackId}` },
             ]}
           />
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
               <Target className="h-8 w-8 text-indigo-400" />
               {track?.name}
@@ -306,7 +298,7 @@ export default function HackathonTrackChallengesPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             onClick={() => router.push(`/hackathons/${hackathonId}/tracks`)}
@@ -419,7 +411,7 @@ export default function HackathonTrackChallengesPage() {
                   </div>
 
                   {/* Actions & Reordering */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 md:shrink-0">
                     {!isLocked && (
                       <div className="flex items-center gap-1 mr-2 bg-neutral-950 p-1 rounded-xl border border-neutral-800">
                         <button

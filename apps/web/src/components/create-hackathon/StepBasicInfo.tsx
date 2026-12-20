@@ -106,7 +106,7 @@ export const StepBasicInfo: React.FC<StepBasicInfoProps> = ({
             Hackathon Name <span className="text-[#8B2C24]">*</span>
           </label>
           <Input
-            placeholder="e.g. AlmostHack Global Sprint 2026"
+            placeholder="e.g. Stride Global Sprint 2026"
             value={data.name}
             onChange={handleNameChange}
             maxLength={100}
@@ -126,13 +126,13 @@ export const StepBasicInfo: React.FC<StepBasicInfoProps> = ({
           </label>
           <div className="flex items-center rounded-[8px] border border-[#DCDDD3] bg-[#F7F4EA] overflow-hidden focus-within:border-[#028051] focus-within:ring-1 focus-within:ring-[#028051]">
             <span className="px-3 py-2 text-xs font-mono text-[#6D7068] select-none border-r border-[#DCDDD3]">
-              almosthack.com/hackathons/
+              /hackathons/
             </span>
             <input
               type="text"
               value={data.slug}
               onChange={(e) => onChange({ slug: e.target.value })}
-              placeholder="almosthack-sprint-2026"
+              placeholder="stride-sprint-2026"
               className="w-full bg-transparent px-3 py-2 text-xs font-mono text-[#171914] focus:outline-none"
             />
           </div>

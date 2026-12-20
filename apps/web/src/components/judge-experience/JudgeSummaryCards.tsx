@@ -19,7 +19,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
 }) => {
   const cards = [
     {
-      label: 'Assigned Workload',
+      label: 'Assigned projects',
       value: metrics.totalAssigned,
       icon: FileCode2,
       color: 'text-[#171914]',
@@ -27,7 +27,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
       border: 'border-[#DCDDD3]',
     },
     {
-      label: 'In Progress Drafts',
+      label: 'Draft reviews',
       value: metrics.inProgress,
       icon: Clock,
       color: 'text-[#785A12]',
@@ -35,7 +35,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
       border: 'border-[#F0D597]',
     },
     {
-      label: 'Finalized Evaluations',
+      label: 'Completed reviews',
       value: metrics.completed,
       icon: CheckCircle2,
       color: 'text-[#028051]',
@@ -43,7 +43,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
       border: 'border-[#B8CEB0]',
     },
     {
-      label: 'Conflicts / Recusals',
+      label: 'Conflicts',
       value: metrics.conflicts,
       icon: AlertTriangle,
       color: 'text-[#6D7068]',
@@ -51,7 +51,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
       border: 'border-[#DCDDD3]',
     },
     {
-      label: 'Completion Velocity',
+      label: 'Completion',
       value: `${metrics.progressPercent}%`,
       icon: Percent,
       color: 'text-[#028051]',
@@ -68,7 +68,7 @@ export const JudgeSummaryCards: React.FC<JudgeSummaryCardsProps> = ({
         return (
           <div
             key={idx}
-            className="p-3.5 rounded-[10px] bg-[#FFFDF8] border border-[#DCDDD3] shadow-xs flex items-center justify-between gap-2"
+            className="st-ticket st-judge-card"
           >
             <div className="space-y-0.5">
               <span className="text-[11px] font-mono text-[#6D7068] block">

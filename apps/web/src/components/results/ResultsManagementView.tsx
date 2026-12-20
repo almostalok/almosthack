@@ -5,16 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  Trophy,
-  ArrowLeft,
-  RotateCw,
-  Search,
-  X,
-  Layers,
-  Award,
-  Sliders,
-} from 'lucide-react';
+import { Trophy, ArrowLeft, RotateCw, Search, X, Layers, Award, Sliders } from 'lucide-react';
 import { useResults } from './use-results';
 import { ResultsStatusHeader } from './ResultsStatusHeader';
 import { WinnersPodiumHero } from './WinnersPodiumHero';
@@ -29,30 +20,17 @@ export interface ResultsManagementViewProps {
   hackathonId: string;
 }
 
-export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({
-  hackathonId,
-}) => {
+export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({ hackathonId }) => {
   const router = useRouter();
 
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
     queryKey: ['hackathon', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathon(hackathonId);
-      } catch {
-        return {
-          id: hackathonId,
-          name: 'Hack The Future 2026',
-          slug: 'hack-the-future-2026',
-          status: 'PUBLISHED',
-        };
-      }
-    },
+    queryFn: () => apiClient.getHackathon(hackathonId),
   });
-
   const {
     lifecycleStatus,
+    error,
     rankings,
     allRankings,
     topWinners,
@@ -92,7 +70,7 @@ export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({
       role="region"
       aria-label="Official Results Command Center"
     >
-      {/* Top Header & Breadcrumbs */}
+      {error && <p role="alert">{error.message}</p>}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 
@@ -107,7 +85,8 @@ export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Finalize calibrated judging outcomes, allocate award prizes, and publish the verified leaderboard.
+              Finalize calibrated judging outcomes, allocate award prizes, and publish the verified
+              leaderboard.
             </p>
           </div>
 
@@ -150,10 +129,7 @@ export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({
       />
 
       {/* Winners Podium Hero */}
-      <WinnersPodiumHero
-        topWinners={topWinners}
-        hackathonId={hackathonId}
-      />
+      <WinnersPodiumHero topWinners={topWinners} hackathonId={hackathonId} />
 
       {/* Toolbar & Filters */}
       <div className="space-y-3">
@@ -226,19 +202,40 @@ export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({
 
         {/* Tab 1: Leaderboard Table */}
         {filters.tab === 'LEADERBOARD' && (
-          <OfficialLeaderboardTable
-            rankings={rankings}
-            hackathonId={hackathonId}
-          />
+          <OfficialLeaderboardTable rankings={rankings} hackathonId={hackathonId} />
         )}
 
         {/* Tab 2: Awards Grid */}
         {filters.tab === 'AWARDS' && (
-          <AwardsGrid
-            awards={awards}
-            onAssignAward={(award) => setSelectedAwardForAssignment(award)}
-            isLocked={lifecycleStatus === 'PUBLISHED'}
-          />
+          <>
+            {lifecycleStatus === 'READY_FOR_APPROVAL' && (
+              <form
+                className="flex gap-2 flex-wrap"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const f = new FormData(event.currentTarget);
+                  assignAwardWinner(String(f.get('award')), String(f.get('submission')));
+                }}
+              >
+                <input required maxLength={100} placeholder="Award title" name="award" />
+                <select name="submission" required>
+                  {allRankings
+                    .filter((a) => !a.isDisqualified)
+                    .map((a) => (
+                      <option key={a.id} value={a.submissionId}>
+                        {a.projectTitle}
+                      </option>
+                    ))}
+                </select>
+                <button>Set project award</button>
+              </form>
+            )}
+            <AwardsGrid
+              awards={awards}
+              onAssignAward={(award) => setSelectedAwardForAssignment(award)}
+              isLocked={true}
+            />
+          </>
         )}
       </div>
 

@@ -216,7 +216,7 @@ export default function ProfilePage() {
         .join('')
         .toUpperCase()
         .slice(0, 2)
-    : 'AH';
+    : '?';
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 font-mono select-none">

@@ -1,91 +1,97 @@
 'use client';
 
-import React from 'react';
-import { Breadcrumbs, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button, Input } from '@almosthack/ui';
-import { ShieldCheck, Palette, Lock, Key } from 'lucide-react';
-import { RoleName, ROLE_PERMISSIONS } from '@almosthack/types';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { ROLE_PERMISSIONS } from '@almosthack/types';
+import { ArrowUpRight, Github, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/providers/auth-provider';
+import { apiClient } from '@/lib/api-client';
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+  const {
+    data: github,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['github-status', user?.id],
+    queryFn: () => apiClient.getGitHubConnectionStatus(),
+    enabled: !!user,
+  });
+  if (!user) return null;
+  const connection = isLoading
+    ? 'Checking connection…'
+    : isError
+      ? 'Status unavailable'
+      : !github?.isConnected
+        ? 'Not linked'
+        : github.connectionMode === 'cli'
+          ? 'GitHub CLI · Public repositories'
+          : github.connectionMode === 'fixture'
+            ? 'Sample repositories'
+            : 'Connected';
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-sans">
-      <div className="flex flex-col gap-2">
-        <Breadcrumbs items={[{ label: 'Platform' }, { label: 'Settings & RBAC' }]} />
-        <h1 className="text-2xl font-bold font-heading text-zinc-100 tracking-tight">
-          System Configuration & RBAC Engine
-        </h1>
+    <div className="max-w-6xl mx-auto space-y-6">
+      <h1>Settings</h1>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="st-ticket p-6">
+          <div className="space-y-2">
+            <h2>{user.name}</h2>
+            <p className="text-zinc-400 text-sm break-all">{user.email}</p>
+            <p className="text-sm text-violet-300 capitalize">
+              {user.roles.join(' · ').toLowerCase()}
+            </p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Link href="/profile" className="st-jump">
+              Edit profile <ArrowUpRight />
+            </Link>
+            <Link href="/notifications" className="st-jump">
+              Notifications <ArrowUpRight />
+            </Link>
+          </div>
+        </section>
+        <section className="st-ticket p-6">
+          <h2 className="flex items-center gap-2">
+            <Github size={21} /> GitHub
+          </h2>
+          <p className="text-zinc-300 text-sm">{connection}</p>
+          {user.roles.includes('PARTICIPANT') && (
+            <Link className="st-jump self-start" href="/repositories">
+              Repositories <ArrowUpRight />
+            </Link>
+          )}
+        </section>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Config Settings */}
-        <div className="lg:col-span-1 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-mono uppercase">
-                <Palette className="w-4 h-4 text-emerald-400" /> Accent Token Config
-              </CardTitle>
-              <CardDescription>Configure single accent color token across entire design system.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded bg-emerald-500 border border-emerald-400 cursor-pointer ring-2 ring-emerald-500/30" />
-                <span className="w-6 h-6 rounded bg-cyan-500 border border-cyan-400 cursor-pointer" />
-                <span className="w-6 h-6 rounded bg-zinc-100 border border-zinc-300 cursor-pointer" />
-              </div>
-              <Input label="CUSTOM ACCENT HEX" defaultValue="#10B981" />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-mono uppercase">
-                <Key className="w-4 h-4 text-amber-400" /> OAuth & Credentials
-              </CardTitle>
-              <CardDescription>Managed provider single sign-on configurations.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between p-2 bg-zinc-900 rounded border border-zinc-800 text-xs font-mono">
-                <span>GitHub OAuth Provider</span>
-                <Badge variant="accent">Connected</Badge>
-              </div>
-              <div className="flex items-center justify-between p-2 bg-zinc-900 rounded border border-zinc-800 text-xs font-mono">
-                <span>Google Enterprise SSO</span>
-                <Badge variant="accent">Connected</Badge>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Column: Complete RBAC Matrix Inspector */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-mono uppercase">
-                <ShieldCheck className="w-4 h-4 text-cyan-400" /> Role-Based Access Control (RBAC) Matrix
-              </CardTitle>
-              <CardDescription>
-                Declarative permission matrix governing Admin, Organizer, Judge, Participant, Mentor, and Sponsor actions.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {Object.entries(ROLE_PERMISSIONS).map(([role, perms]) => (
-                <div key={role} className="p-3 bg-zinc-900/60 border border-zinc-800 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-xs text-zinc-100 uppercase">{role}</span>
-                    <span className="text-[11px] font-mono text-zinc-500">{perms.length} Permissions Allowed</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {perms.map((p) => (
-                      <span key={p} className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-950 text-zinc-300 border border-zinc-800">
-                        {p}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+      <section className="border border-zinc-800 rounded-2xl bg-zinc-900 p-6 space-y-4">
+        <h2 className="flex items-center gap-2">
+          <ShieldCheck size={21} /> Role permissions
+        </h2>
+        {Object.entries(ROLE_PERMISSIONS).map(([role, perms]) => (
+          <details key={role} className="border-t border-zinc-800 pt-3">
+            <summary className="cursor-pointer capitalize">
+              {role.toLowerCase()}{' '}
+              {user.roles.includes(role) && (
+                <span className="text-violet-300 text-xs ml-2">Your role</span>
+              )}
+              <span className="float-right text-sm text-zinc-400">{perms.length} permissions</span>
+            </summary>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {perms.map((permission) => (
+                <code
+                  className="text-xs break-all bg-zinc-800 rounded-lg px-2 py-1"
+                  key={permission}
+                >
+                  {permission}
+                </code>
               ))}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            </div>
+          </details>
+        ))}
+      </section>
+      <p className="text-zinc-400 text-sm">
+        Use Ctrl or ⌘ with K to search and B to toggle the sidebar.
+      </p>
     </div>
   );
 }

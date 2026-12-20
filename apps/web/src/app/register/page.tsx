@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../providers/auth-provider';
 import { ApiClientError } from '@almosthack/api-client';
-import { Button, Input, Card, Badge, Alert } from '@almosthack/ui';
+import { Brand } from '../../demo/dashboard';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -61,100 +61,55 @@ export default function RegisterPage() {
     }
   };
 
-  if (isAuthLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F4EA] text-[#6D7068] font-mono text-sm">
-        Authenticating session...
-      </div>
-    );
-  }
-
+  if (isAuthLoading) return <div className="ah auth">Checking session…</div>;
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-[#F7F4EA] px-6 py-12 text-[#171914] lg:px-8 font-body">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center gap-2 mb-3">
-          <div className="w-8 h-8 bg-[#355C45] rounded-[8px] flex items-center justify-center text-[#FFFDF8] font-extrabold font-heading text-base shadow-xs">
-            AH
-          </div>
-          <Badge variant="accent" size="sm">
-            almosthack // register
-          </Badge>
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-[#171914] font-heading">
-          Create Account
-        </h2>
-        <p className="mt-2 text-sm text-[#6D7068] font-body">
-          Register as a participant on the Transparent Hackathon Operating System.
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <Card variant="editorial" className="p-8 shadow-sm">
-          {errorMsg && (
-            <div className="mb-6">
-              <Alert variant="destructive" title="Registration Error">
-                {errorMsg}
-              </Alert>
-            </div>
-          )}
-
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <Input
-              label="Full Name"
-              id="name"
-              name="name"
-              type="text"
-              required
+    <main className="ah auth">
+      <section className="panel">
+        <Link href="/">
+          <Brand />
+        </Link>
+        <h1>Create account</h1>
+        {errorMsg && <p role="alert">{errorMsg}</p>}
+        <form onSubmit={handleSubmit}>
+          <label>
+            Full name
+            <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Alice Smith"
+              onChange={(a) => setName(a.target.value)}
+              autoComplete="name"
+              required
             />
-
-            <Input
-              label="Email Address"
-              id="email"
-              name="email"
+          </label>
+          <label>
+            Email
+            <input
               type="email"
               autoComplete="email"
-              required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="participant@domain.com"
-            />
-
-            <Input
-              label="Password (min 8 chars)"
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
+              onChange={(a) => setEmail(a.target.value)}
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
             />
-
-            <div>
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isSubmitting}
-                className="w-full font-mono text-xs uppercase tracking-wider"
-              >
-                Complete Registration
-              </Button>
-            </div>
-          </form>
-
-          <div className="mt-6 text-center text-xs font-mono text-[#6D7068]">
-            Already registered?{' '}
-            <Link href="/login" className="text-[#355C45] font-semibold hover:underline">
-              Sign in
-            </Link>
-          </div>
-        </Card>
-      </div>
-    </div>
+          </label>
+          <label>
+            Password · 8 characters minimum
+            <input
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(a) => setPassword(a.target.value)}
+              required
+            />
+          </label>
+          <button disabled={isSubmitting} className="btn primary">
+            Register
+          </button>
+        </form>
+        <Link href="/login">Sign in instead</Link>
+        <Link className="btn" href="/demo">
+          Explore with demo data
+        </Link>
+      </section>
+    </main>
   );
 }

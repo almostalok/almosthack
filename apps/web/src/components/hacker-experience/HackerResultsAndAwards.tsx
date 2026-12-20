@@ -25,10 +25,10 @@ export interface HackerResultsAndAwardsProps {
 
 export const HackerResultsAndAwards: React.FC<HackerResultsAndAwardsProps> = ({
   isPublished,
-  rank = 12,
-  totalTeams = 140,
-  score = 88.5,
-  awards = ['Track Finalist: Core Infrastructure', 'Top 10% Implementation Benchmark'],
+  rank,
+  totalTeams,
+  score,
+  awards = [],
   certificates = [],
 }) => {
   if (!isPublished) {
@@ -41,7 +41,8 @@ export const HackerResultsAndAwards: React.FC<HackerResultsAndAwardsProps> = ({
           </h3>
         </div>
         <p className="text-xs font-mono text-[#6D7068]">
-          Judges are currently reviewing submissions. Official rankings, awards, and credentials will appear here once finalized by the organizers.
+          Judges are currently reviewing submissions. Official rankings, awards, and credentials
+          will appear here once finalized by the organizers.
         </p>
       </div>
     );
@@ -63,28 +64,20 @@ export const HackerResultsAndAwards: React.FC<HackerResultsAndAwardsProps> = ({
 
           <div className="flex items-center gap-4">
             <div className="text-right">
-              <span className="text-[10px] font-mono text-[#6D7068] block">
-                Overall Rank
-              </span>
+              <span className="text-[10px] font-mono text-[#6D7068] block">Overall Rank</span>
               <span className="text-2xl font-heading font-extrabold text-[#028051]">
                 #{rank}{' '}
-                <span className="text-xs font-mono text-[#6D7068] font-normal">
-                  / {totalTeams}
-                </span>
+                <span className="text-xs font-mono text-[#6D7068] font-normal">/ {totalTeams}</span>
               </span>
             </div>
 
             <div className="h-8 w-px bg-[#DCDDD3]" />
 
             <div className="text-right">
-              <span className="text-[10px] font-mono text-[#6D7068] block">
-                Calibrated Score
-              </span>
+              <span className="text-[10px] font-mono text-[#6D7068] block">Published score</span>
               <span className="text-2xl font-heading font-extrabold text-[#171914]">
                 {score}
-                <span className="text-xs font-mono text-[#6D7068] font-normal">
-                  /100
-                </span>
+                <span className="text-xs font-mono text-[#6D7068] font-normal">/100</span>
               </span>
             </div>
           </div>
@@ -132,9 +125,7 @@ export const HackerResultsAndAwards: React.FC<HackerResultsAndAwardsProps> = ({
                     <h4 className="font-heading font-extrabold text-xs text-[#171914]">
                       {cert.title}
                     </h4>
-                    <span className="text-[10px] font-mono text-[#028051] font-bold">
-                      VERIFIED
-                    </span>
+                    <span className="text-[10px] font-mono text-[#028051] font-bold">VERIFIED</span>
                   </div>
                   <div className="text-[11px] font-mono text-[#6D7068]">
                     ID: {cert.verificationId}

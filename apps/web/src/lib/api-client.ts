@@ -1,7 +1,14 @@
 import { ApiClient, RequestOptions } from '@almosthack/api-client';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const base = (process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:4000').replace(
+  /\/+$/,
+  ''
+);
+const API_BASE_URL = base.endsWith('/api/v1')
+  ? base
+  : base.endsWith('/api')
+    ? base + '/v1'
+    : base + '/api/v1';
 
 export const apiClient = new ApiClient({
   baseUrl: API_BASE_URL,

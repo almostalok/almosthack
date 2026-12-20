@@ -2,7 +2,17 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, Check, CheckCheck, Clock, ShieldCheck, FileCode2, Users, AlertCircle, ArrowRight } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Clock,
+  ShieldCheck,
+  FileCode2,
+  Users,
+  AlertCircle,
+  ArrowRight,
+} from 'lucide-react';
 import { cn } from '@almosthack/utils';
 import { apiClient } from '../../lib/api-client';
 import { NotificationEntity } from '@almosthack/types';
@@ -11,65 +21,27 @@ export interface NotificationCenterProps {
   className?: string;
 }
 
-const DEMO_NOTIFICATIONS: NotificationEntity[] = [
-  {
-    id: 'notif-1',
-    userId: 'u-1',
-    title: 'New submission received',
-    body: 'QuantumQuest submitted project "ZeroKnowledge Climate Ledger" for Hack The Future 2026.',
-    type: 'SUBMISSION_RECEIVED' as any,
-    deliveryStatus: 'DELIVERED' as any,
-    readAt: null,
-    metadata: { team: 'QuantumQuest', track: 'AI' },
-    createdAt: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
-  },
-  {
-    id: 'notif-2',
-    userId: 'u-1',
-    title: 'Judge evaluation completed',
-    body: 'Dr. Sarah Lin submitted double-blind rubric evaluation for Sub-8492.',
-    type: 'JUDGING_COMPLETED' as any,
-    deliveryStatus: 'DELIVERED' as any,
-    readAt: null,
-    metadata: { judge: 'Dr. Sarah Lin', score: 87 },
-    createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-  },
-  {
-    id: 'notif-3',
-    userId: 'u-1',
-    title: 'Registration milestone reached',
-    body: '800+ builders registered for Hack The Future 2026. Participant quota at 94%.',
-    type: 'SYSTEM_ANNOUNCEMENT' as any,
-    deliveryStatus: 'DELIVERED' as any,
-    readAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    metadata: { count: 847 },
-    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-  },
-];
-
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({ className }) => {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState<number>(2);
-  const [notifications, setNotifications] = useState<NotificationEntity[]>(DEMO_NOTIFICATIONS);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [notifications, setNotifications] = useState<NotificationEntity[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread' | 'system'>('all');
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Fetch from API or fallback
+  const [error, setError] = useState('');
   const fetchNotifications = async () => {
     try {
+      setError('');
       setIsLoading(true);
       const res = await apiClient.getNotifications({ limit: 10 });
-      if (res && res.items && res.items.length > 0) {
+      if (res?.items) {
         setNotifications(res.items);
         setUnreadCount(res.meta?.unreadCount ?? 0);
       }
     } catch {
-      // Use deterministic demo notifications in case backend is in mock mode
+      setError('Could not load notifications.');
     } finally {
       setIsLoading(false);
     }
@@ -113,7 +85,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
     try {
       await apiClient.markNotificationRead(id);
     } catch {
-      // Offline fallback
+      setError('Could not mark as read.');
+      return;
     }
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
@@ -125,11 +98,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
     try {
       await apiClient.markAllNotificationsRead();
     } catch {
-      // Offline fallback
+      setError('Could not mark as read.');
+      return;
     }
-    setNotifications((prev) =>
-      prev.map((n) => ({ ...n, readAt: new Date().toISOString() }))
-    );
+    setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
     setUnreadCount(0);
   };
 
@@ -180,8 +152,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
         <div
           role="dialog"
           aria-label="Notification Center"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-[16px] bg-[#FFFDF8] border border-[#DCDDD3] shadow-[0_16px_40px_rgba(0,0,0,0.14)] z-50 overflow-hidden font-body text-left"
+          className="fixed right-3 top-16 w-[calc(100vw-24px)] sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-[16px] bg-[#FFFDF8] border border-[#DCDDD3] shadow-[0_16px_40px_rgba(0,0,0,0.14)] z-50 overflow-hidden font-body text-left"
         >
+          {error && (
+            <p role="alert" className="p-3 text-sm text-rose-300">
+              {error}
+            </p>
+          )}
           {/* Header */}
           <div className="p-3.5 border-b border-[#DCDDD3] bg-[#F7F4EA] flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -214,7 +191,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
               onClick={() => setFilter('all')}
               className={cn(
                 'px-2.5 py-1 rounded-[6px] transition-colors cursor-pointer',
-                filter === 'all' ? 'bg-[#171914] text-white font-bold' : 'text-[#6D7068] hover:bg-[#F7F4EA]'
+                filter === 'all'
+                  ? 'bg-[#171914] text-white font-bold'
+                  : 'text-[#6D7068] hover:bg-[#F7F4EA]'
               )}
             >
               All ({notifications.length})
@@ -224,7 +203,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
               onClick={() => setFilter('unread')}
               className={cn(
                 'px-2.5 py-1 rounded-[6px] transition-colors cursor-pointer',
-                filter === 'unread' ? 'bg-[#171914] text-white font-bold' : 'text-[#6D7068] hover:bg-[#F7F4EA]'
+                filter === 'unread'
+                  ? 'bg-[#171914] text-white font-bold'
+                  : 'text-[#6D7068] hover:bg-[#F7F4EA]'
               )}
             >
               Unread ({unreadCount})
@@ -234,7 +215,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
               onClick={() => setFilter('system')}
               className={cn(
                 'px-2.5 py-1 rounded-[6px] transition-colors cursor-pointer',
-                filter === 'system' ? 'bg-[#171914] text-white font-bold' : 'text-[#6D7068] hover:bg-[#F7F4EA]'
+                filter === 'system'
+                  ? 'bg-[#171914] text-white font-bold'
+                  : 'text-[#6D7068] hover:bg-[#F7F4EA]'
               )}
             >
               System
@@ -245,7 +228,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
           <div className="max-h-80 overflow-y-auto divide-y divide-[#F0ECE1]">
             {filteredList.length === 0 ? (
               <div className="p-8 text-center text-xs font-mono text-[#6D7068]">
-                No notifications in this view.
+                {isLoading ? (
+                  'Loading…'
+                ) : error ? (
+                  <button onClick={fetchNotifications}>Retry</button>
+                ) : (
+                  'No notifications in this view.'
+                )}
               </div>
             ) : (
               filteredList.map((item) => {

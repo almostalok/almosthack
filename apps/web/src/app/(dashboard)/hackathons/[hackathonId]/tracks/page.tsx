@@ -52,24 +52,21 @@ export default function HackathonTracksPage() {
   const { data: hackathon, isLoading: isLoadingHackathon } = useQuery<HackathonEntity>({
     queryKey: ['hackathon', hackathonId],
     queryFn: async () => {
-      const res = await apiClient.getHackathon(hackathonId);
-      return res.data;
+      return apiClient.getHackathon(hackathonId);
     },
   });
 
   const { data: lifecycle } = useQuery<HackathonLifecycleResponse>({
     queryKey: ['hackathon-lifecycle', hackathonId],
     queryFn: async () => {
-      const res = await apiClient.getHackathonLifecycle(hackathonId);
-      return res.data;
+      return apiClient.getHackathonLifecycle(hackathonId);
     },
   });
 
   const { data: tracks = [], isLoading: isLoadingTracks } = useQuery<HackathonTrackEntity[]>({
     queryKey: ['hackathon-tracks', hackathonId],
     queryFn: async () => {
-      const res = await apiClient.getHackathonTracks(hackathonId);
-      return res.data;
+      return apiClient.getHackathonTracks(hackathonId);
     },
   });
 
@@ -82,14 +79,13 @@ export default function HackathonTracksPage() {
   // Mutations
   const createTrackMutation = useMutation({
     mutationFn: async (payload: typeof formData) => {
-      const res = await apiClient.createHackathonTrack(hackathonId, {
+      return apiClient.createHackathonTrack(hackathonId, {
         name: payload.name,
         slug: payload.slug.trim() || undefined,
         shortDescription: payload.shortDescription.trim() || null,
         description: payload.description.trim() || null,
         isActive: payload.isActive,
       });
-      return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hackathon-tracks', hackathonId] });
@@ -107,14 +103,13 @@ export default function HackathonTracksPage() {
 
   const updateTrackMutation = useMutation({
     mutationFn: async ({ trackId, payload }: { trackId: string; payload: typeof formData }) => {
-      const res = await apiClient.updateHackathonTrack(hackathonId, trackId, {
+      return apiClient.updateHackathonTrack(hackathonId, trackId, {
         name: payload.name,
         slug: payload.slug.trim() || undefined,
         shortDescription: payload.shortDescription.trim() || null,
         description: payload.description.trim() || null,
         isActive: payload.isActive,
       });
-      return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hackathon-tracks', hackathonId] });
@@ -131,8 +126,7 @@ export default function HackathonTracksPage() {
 
   const deleteTrackMutation = useMutation({
     mutationFn: async (trackId: string) => {
-      const res = await apiClient.deleteHackathonTrack(hackathonId, trackId);
-      return res.data;
+      return apiClient.deleteHackathonTrack(hackathonId, trackId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hackathon-tracks', hackathonId] });
@@ -148,8 +142,7 @@ export default function HackathonTracksPage() {
 
   const reorderMutation = useMutation({
     mutationFn: async (items: { id: string; displayOrder: number }[]) => {
-      const res = await apiClient.reorderHackathonTracks(hackathonId, { items });
-      return res.data;
+      return apiClient.reorderHackathonTracks(hackathonId, { items });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hackathon-tracks', hackathonId] });
@@ -208,7 +201,7 @@ export default function HackathonTracksPage() {
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-8">
       {/* Breadcrumbs & Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Breadcrumbs
             items={[
@@ -223,7 +216,7 @@ export default function HackathonTracksPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             onClick={() => router.push(`/hackathons/${hackathonId}`)}
@@ -334,7 +327,7 @@ export default function HackathonTracksPage() {
                 </div>
 
                 {/* Actions & Reordering */}
-                <div className="flex items-center gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-neutral-800">
+                <div className="flex flex-wrap items-center gap-2 md:shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-neutral-800">
                   {!isLocked && (
                     <div className="flex items-center gap-1 mr-2 bg-neutral-950 p-1 rounded-xl border border-neutral-800">
                       <button

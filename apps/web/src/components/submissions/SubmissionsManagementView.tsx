@@ -5,12 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  FileCode2,
-  ArrowLeft,
-  RotateCw,
-  Sliders,
-} from 'lucide-react';
+import { FileCode2, ArrowLeft, RotateCw, Sliders } from 'lucide-react';
 import { useSubmissions } from './use-submissions';
 import { SubmissionSummaryMetrics } from './SubmissionSummaryMetrics';
 import { SubmissionToolbar } from './SubmissionToolbar';
@@ -48,6 +43,7 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
 
   const {
     submissions,
+    error,
     totalFilteredCount,
     metrics,
     tracks,
@@ -90,7 +86,7 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
       role="region"
       aria-label="Submissions Review Workspace"
     >
-      {/* Top Header & Breadcrumbs */}
+      {error && <p role="alert">{error.message}</p>}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 
@@ -108,7 +104,8 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Audit code repositories, review project artifacts, verify checklists, and prepare entries for judging.
+              Audit code repositories, review project artifacts, verify checklists, and prepare
+              entries for judging.
             </p>
           </div>
 

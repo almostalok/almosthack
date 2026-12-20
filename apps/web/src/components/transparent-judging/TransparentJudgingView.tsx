@@ -5,13 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  Award,
-  ArrowLeft,
-  RotateCw,
-  FileCode2,
-  ChevronDown,
-} from 'lucide-react';
+import { Award, ArrowLeft, RotateCw, FileCode2, ChevronDown } from 'lucide-react';
 import { useTransparentJudging } from './use-transparent-judging';
 import { ParticipantPreviewBanner } from './ParticipantPreviewBanner';
 import { ScoreSummaryCard } from './ScoreSummaryCard';
@@ -36,21 +30,10 @@ export const TransparentJudgingView: React.FC<TransparentJudgingViewProps> = ({
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
     queryKey: ['hackathon', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathon(hackathonId);
-      } catch {
-        return {
-          id: hackathonId,
-          name: 'Hack The Future 2026',
-          slug: 'hack-the-future-2026',
-          status: 'PUBLISHED',
-        };
-      }
-    },
+    queryFn: () => apiClient.getHackathon(hackathonId),
   });
-
   const {
+    error,
     viewMode,
     toggleViewMode,
     isParticipantPreview,
@@ -65,6 +48,14 @@ export const TransparentJudgingView: React.FC<TransparentJudgingViewProps> = ({
     initialViewMode,
   });
 
+  if (!submission)
+    return (
+      <p>
+        {isLoading
+          ? 'Loading published feedback…'
+          : error?.message || 'No published feedback is available for this project.'}
+      </p>
+    );
   const breadcrumbs = [
     { label: 'Hackathons', href: '/hackathons' },
     { label: hackathon?.name || 'Workspace', href: `/hackathons/${hackathonId}` },

@@ -159,9 +159,11 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
         </div>
 
         <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Judging Coverage</span>
+          <span className="text-[10px] uppercase font-bold text-[#6D7068]">
+            Submitted evaluations
+          </span>
           <div className="text-base font-heading font-extrabold text-[#028051]">
-            {readiness.completedEvaluations} / {readiness.requiredEvaluations} (100%)
+            {readiness.completedEvaluations}
           </div>
         </div>
 
@@ -173,10 +175,10 @@ export const ResultsStatusHeader: React.FC<ResultsStatusHeaderProps> = ({
         </div>
 
         <div className="p-3 bg-[#F7F4EA] rounded-[8px] border border-[#DCDDD3] space-y-0.5">
-          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Consensus Status</span>
+          <span className="text-[10px] uppercase font-bold text-[#6D7068]">Results status</span>
           <div className="text-base font-heading font-extrabold text-[#028051] flex items-center gap-1">
             <ShieldCheck className="w-4 h-4" />
-            Audit Verified
+            {status.replaceAll('_', ' ')}
           </div>
         </div>
       </div>

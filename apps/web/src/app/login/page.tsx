@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../providers/auth-provider';
 import { ApiClientError } from '@almosthack/api-client';
-import { Button, Input, Card, Badge, Alert } from '@almosthack/ui';
+import { Brand } from '../../demo/dashboard';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,89 +48,45 @@ export default function LoginPage() {
     }
   };
 
-  if (isAuthLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F4EA] text-[#6D7068] font-mono text-sm">
-        Authenticating session...
-      </div>
-    );
-  }
-
+  if (isAuthLoading) return <div className="ah auth">Checking session…</div>;
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-[#F7F4EA] px-6 py-12 text-[#171914] lg:px-8 font-body">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center gap-2 mb-3">
-          <div className="w-8 h-8 bg-[#355C45] rounded-[8px] flex items-center justify-center text-[#FFFDF8] font-extrabold font-heading text-base shadow-xs">
-            AH
-          </div>
-          <Badge variant="accent" size="sm">
-            almosthack // auth
-          </Badge>
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-[#171914] font-heading">
-          System Login
-        </h2>
-        <p className="mt-2 text-sm text-[#6D7068] font-body">
-          Enter your participant credentials to access the operating system.
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <Card variant="editorial" className="p-8 shadow-sm">
-          {errorMsg && (
-            <div className="mb-6">
-              <Alert variant="destructive" title="Authentication Error">
-                {errorMsg}
-              </Alert>
-            </div>
-          )}
-
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <Input
-              label="Email Address"
-              id="email"
-              name="email"
+    <main className="ah auth">
+      <section className="panel">
+        <Link href="/">
+          <Brand />
+        </Link>
+        <h1>Welcome back</h1>
+        {errorMsg && <p role="alert">{errorMsg}</p>}
+        <form onSubmit={handleSubmit}>
+          <label>
+            Email
+            <input
               type="email"
               autoComplete="email"
-              required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="builder@domain.com"
+              onChange={(a) => setEmail(a.target.value)}
+              required
             />
-
-            <Input
-              label="Password"
-              id="password"
-              name="password"
+          </label>
+          <label>
+            Password
+            <input
               type="password"
               autoComplete="current-password"
-              required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
+              onChange={(a) => setPassword(a.target.value)}
+              required
             />
-
-            <div>
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isSubmitting}
-                className="w-full font-mono text-xs uppercase tracking-wider"
-              >
-                Sign In
-              </Button>
-            </div>
-          </form>
-
-          <div className="mt-6 text-center text-xs font-mono text-[#6D7068]">
-            Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-[#355C45] font-semibold hover:underline">
-              Register here
-            </Link>
-          </div>
-        </Card>
-      </div>
-    </div>
+          </label>
+          <button disabled={isSubmitting} className="btn primary">
+            Sign in
+          </button>
+        </form>
+        <Link href="/register">Create an account</Link>
+        <Link className="btn" href="/demo">
+          Explore with demo data
+        </Link>
+      </section>
+    </main>
   );
 }

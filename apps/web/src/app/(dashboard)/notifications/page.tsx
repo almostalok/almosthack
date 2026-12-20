@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api-client';
 import { NotificationEntity, NotificationType, NotificationPreferenceEntity } from '@almosthack/types';
 
@@ -15,7 +15,7 @@ export default function NotificationsPage() {
   const [isPrefModalOpen, setIsPrefModalOpen] = useState<boolean>(false);
   const [isSavingPref, setIsSavingPref] = useState<boolean>(false);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       setIsLoading(true);
       const query: any = { page, limit: 20 };
@@ -39,7 +39,7 @@ export default function NotificationsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page, activeTab]);
 
   const fetchPreferences = async () => {
     try {
@@ -52,7 +52,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     fetchNotifications();
-  }, [page, activeTab]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     fetchPreferences();
@@ -131,7 +131,7 @@ export default function NotificationsPage() {
             )}
           </div>
           <p className="text-sm text-zinc-400 mt-1">
-            Real-time event updates, announcements, milestone reminders, and operational alerts.
+            Event updates, announcements and deadline reminders.
           </p>
         </div>
 
@@ -159,7 +159,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center space-x-2 border-b border-zinc-800 pb-1">
+      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-2">
         {(['ALL', 'UNREAD', 'ANNOUNCEMENT', 'REMINDER', 'RESULTS'] as const).map((tab) => (
           <button
             key={tab}
@@ -173,7 +173,7 @@ export default function NotificationsPage() {
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
             }`}
           >
-            {tab}
+            {tab.slice(0,1) + tab.slice(1).toLowerCase()}
           </button>
         ))}
       </div>
@@ -198,16 +198,16 @@ export default function NotificationsPage() {
           {notifications.map((n) => (
             <div
               key={n.id}
-              className={`rounded-xl border p-4 transition-colors flex items-start justify-between gap-4 ${
+              className={`rounded-xl border p-4 transition-colors flex flex-col sm:flex-row items-start justify-between gap-4 ${
                 !n.readAt
-                  ? 'border-emerald-500/30 bg-zinc-950/90 shadow-sm'
-                  : 'border-zinc-800/80 bg-zinc-950/40 text-zinc-400'
+                  ? 'border-violet-400/30 bg-zinc-900 shadow-sm'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-400'
               }`}
             >
               <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-2.5 mb-1.5">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   {!n.readAt && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
                   )}
                   {getTypeBadge(n.type)}
                   <h3 className="text-sm font-semibold text-zinc-100">{n.title}</h3>
@@ -264,7 +264,7 @@ export default function NotificationsPage() {
       {/* Preferences Modal */}
       {isPrefModalOpen && preferences && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 space-y-5 shadow-2xl">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-6 space-y-5 shadow-2xl">
             <div>
               <h2 className="text-lg font-bold text-zinc-100">Notification Preferences</h2>
               <p className="text-xs text-zinc-400 mt-1">

@@ -159,7 +159,7 @@ export const ScoreSummaryCard: React.FC<ScoreSummaryCardProps> = ({
         </div>
 
         <span className="text-[11px] text-[#9A9C94]">
-          Audited under AlmostHack Transparent Consensus v1.0
+          Audited under Stride Transparent Consensus v1.0
         </span>
       </div>
     </div>

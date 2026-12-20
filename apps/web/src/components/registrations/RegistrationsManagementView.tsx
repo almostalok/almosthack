@@ -5,13 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  Users,
-  ArrowLeft,
-  RotateCw,
-  Sliders,
-  ExternalLink,
-} from 'lucide-react';
+import { Users, ArrowLeft, RotateCw, Sliders, ExternalLink } from 'lucide-react';
 import { useRegistrations } from './use-registrations';
 import { RegistrationSummaryMetrics } from './RegistrationSummaryMetrics';
 import { RegistrationToolbar } from './RegistrationToolbar';
@@ -86,6 +80,7 @@ export const RegistrationsManagementView: React.FC<RegistrationsManagementViewPr
     isLoading,
     refetch,
     totalPages,
+    error: operationError,
   } = useRegistrations({ hackathonId });
 
   const breadcrumbs = [
@@ -100,7 +95,7 @@ export const RegistrationsManagementView: React.FC<RegistrationsManagementViewPr
       role="region"
       aria-label="Registrations Workspace"
     >
-      {/* Header & Breadcrumb */}
+      {operationError && <p role="alert">{operationError.message}</p>}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 

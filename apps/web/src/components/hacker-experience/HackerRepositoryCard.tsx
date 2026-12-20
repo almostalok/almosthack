@@ -21,11 +21,10 @@ export interface HackerRepositoryCardProps {
 }
 
 export const HackerRepositoryCard: React.FC<HackerRepositoryCardProps> = ({
-  repositoryUrl = 'https://github.com/byteforge/byteforge-core',
-  repositoryFullName = 'byteforge/byteforge-core',
+  repositoryUrl,
+  repositoryFullName,
   defaultBranch = 'main',
-  commitSha = '7f9c2a1e4b3d8c9a0f1e2d3c4b5a6f7e8d9c0b1a',
-  isVerified = true,
+  commitSha,
   onConnectRepository,
 }) => {
   const isConnected = !!repositoryFullName;
@@ -41,16 +40,14 @@ export const HackerRepositoryCard: React.FC<HackerRepositoryCardProps> = ({
             <h3 className="font-heading font-extrabold text-sm text-[#171914]">
               Connected Repository
             </h3>
-            <span className="text-[11px] font-mono text-[#6D7068]">
-              Automated deterministic SHA-256 integrity scanning
-            </span>
+            <span className="text-[11px] font-mono text-[#6D7068]">GitHub submission snapshot</span>
           </div>
         </div>
 
         {isConnected ? (
           <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#E2EBDD] border border-[#B8CEB0] text-[#028051]">
             <CheckCircle2 className="w-3 h-3" />
-            Connected & Synced
+            Connected
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#FFF4DC] border border-[#F0D597] text-[#785A12]">
@@ -67,12 +64,13 @@ export const HackerRepositoryCard: React.FC<HackerRepositoryCardProps> = ({
               <div className="flex items-center gap-1.5 text-[#171914] font-bold">
                 <GitBranch className="w-3.5 h-3.5 text-[#028051] shrink-0" />
                 <span className="truncate">{repositoryFullName}</span>
-                <span className="text-[10px] text-[#6D7068] font-normal">
-                  ({defaultBranch})
-                </span>
+                <span className="text-[10px] text-[#6D7068] font-normal">({defaultBranch})</span>
               </div>
               <div className="text-[11px] text-[#6D7068] truncate">
-                Verified Commit: <strong className="text-[#171914]">{commitSha.substring(0, 16)}...</strong>
+                Commit{' '}
+                <strong className="text-[#171914]">
+                  {commitSha?.slice(0, 16) || 'Captured on final submission'}
+                </strong>
               </div>
             </div>
 
@@ -91,18 +89,23 @@ export const HackerRepositoryCard: React.FC<HackerRepositoryCardProps> = ({
 
           <div className="flex items-center gap-2 text-xs font-mono text-[#028051]">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Repository passes pre-submission integrity & license checks.</span>
+            <span>
+              {commitSha
+                ? 'Snapshot saved for review.'
+                : 'The captain can manage the connected repository.'}
+            </span>
           </div>
         </div>
       ) : (
         <div className="p-6 text-center space-y-3">
           <p className="text-xs font-mono text-[#6D7068]">
-            Connect your GitHub project repository to sync commits and enable automated judging evaluation.
+            Connect your GitHub project repository to sync commits and enable automated judging
+            evaluation.
           </p>
           <Button
             variant="primary"
             size="sm"
-            onClick={onConnectRepository}
+            onClick={onConnectRepository || (() => location.assign('/repositories'))}
             leftIcon={<Github className="w-3.5 h-3.5" />}
             className="text-xs font-mono font-bold"
           >

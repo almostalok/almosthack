@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { useAuth } from '@/providers/auth-provider';
 import {
   LayoutDashboard,
   Users2,
@@ -21,13 +24,89 @@ import { HackerProgressMilestones } from './HackerProgressMilestones';
 import { HackerTeamWorkspace } from './HackerTeamWorkspace';
 import { HackerRepositoryCard } from './HackerRepositoryCard';
 import { HackerSubmissionWorkspace } from './HackerSubmissionWorkspace';
-import { HackerJudgingVisibility } from './HackerJudgingVisibility';
+import { TransparentJudgingView } from '../transparent-judging/TransparentJudgingView';
 import { HackerResultsAndAwards } from './HackerResultsAndAwards';
 import { HackerAnnouncementsCard } from './HackerAnnouncementsCard';
 
+export function JoinEvent({ onJoin }: { onJoin: (id: string) => void }) {
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const {
+    data: events = [],
+    isLoading,
+    error,
+  } = useQuery<
+    {
+      id: string;
+      name: string;
+      registrationEndsAt: string;
+      requiresApproval: boolean;
+      decision?: string;
+    }[]
+  >({
+    queryKey: ['discover', user?.id],
+    queryFn: () => apiClient.get('/hackathons/discover'),
+  });
+  const join = useMutation({
+    mutationFn: (id: string) => apiClient.createHackathonRegistration(id, {}),
+    onSuccess: async (response, id) => {
+      await Promise.all(
+        ['hacker-hackathons', 'discover', 'events'].map((key) =>
+          cache.invalidateQueries({ queryKey: [key] })
+        )
+      );
+      if (response.status === 'REGISTERED') onJoin(id);
+    },
+  });
+  return (
+    <div className="space-y-3 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 p-5">
+      <h2 className="font-semibold">Open for registration</h2>
+      {isLoading ? (
+        'Checking events…'
+      ) : error ? (
+        error.message
+      ) : events.length === 0 ? (
+        <p className="text-sm text-zinc-400">
+          No public hackathons are accepting new registrations right now.
+        </p>
+      ) : (
+        events.map((event) => (
+          <div className="flex flex-wrap gap-3 items-center justify-between" key={event.id}>
+            <span>
+              {event.name}
+              <small className="block text-zinc-400">
+                Closes {new Date(event.registrationEndsAt).toLocaleString()}
+              </small>
+            </span>
+            <button
+              className="bg-blue-600 rounded-lg text-sm px-4 py-2"
+              disabled={join.isPending || !!event.decision}
+              onClick={() => join.mutate(event.id)}
+            >
+              {event.decision === 'WAITLISTED'
+                ? 'Awaiting approval'
+                : event.decision === 'REJECTED'
+                  ? 'Declined'
+                  : event.requiresApproval
+                    ? 'Request a place'
+                    : 'Register'}
+            </button>
+          </div>
+        ))
+      )}
+      {join.error && (
+        <p role="alert" className="text-red-400">
+          {join.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export interface HackerDashboardViewProps {
   hackathonId?: string;
-  initialTab?: 'overview' | 'team' | 'submission' | 'judging' | 'results' | 'certificates' | 'announcements';
+  initialTab?:
+    'overview' | 'team' | 'submission' | 'judging' | 'results' | 'certificates' | 'announcements';
 }
 
 export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
@@ -35,6 +114,12 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
   initialTab = 'overview',
 }) => {
   const {
+    tracks,
+    repository,
+    outcome,
+    submitted,
+    isLoading,
+    eventError,
     hackathons,
     activeHackathon,
     setActiveHackathonId,
@@ -58,7 +143,19 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
     finalizeSubmissionMutation,
     acceptInvitationMutation,
     declineInvitationMutation,
-  } = useHackerWorkspace({ initialHackathonId: hackathonId });
+  } = useHackerWorkspace({ initialHackathonId: hackathonId, initialTab });
+  const { user } = useAuth();
+  const linked = repository || submission?.repository;
+  if (eventError) return <p role="alert">{eventError.message}</p>;
+  if (!activeHackathon)
+    return isLoading ? (
+      <p>Loading workspace…</p>
+    ) : (
+      <div className="space-y-4">
+        <h1 className="text-xl">Join a hackathon to start your workspace</h1>
+        <JoinEvent onJoin={setActiveHackathonId} />
+      </div>
+    );
 
   // Handle Next Action trigger click
   const handleTriggerNextAction = () => {
@@ -94,7 +191,7 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
       id: 'submission',
       label: 'My Submission',
       icon: FileCode2,
-      badge: submission?.status === 'SUBMITTED' ? '✓' : `${submissionChecklist.completionPercent}%`,
+      badge: submitted ? '✓' : `${submissionChecklist.completionPercent}%`,
     },
     { id: 'judging', label: 'Judging & Rubrics', icon: Scale },
     { id: 'results', label: 'Results & Certificates', icon: Award },
@@ -109,6 +206,7 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
     >
       {/* Hero Command Center Banner */}
       <HackerHeroCommandCenter
+        userName={user?.name || undefined}
         activeHackathon={activeHackathon}
         hackathons={hackathons}
         onSelectHackathon={setActiveHackathonId}
@@ -160,11 +258,10 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
           {/* Left / Primary Column */}
           <div className="lg:col-span-8 space-y-6">
             <HackerSubmissionWorkspace
+              tracks={tracks}
               submission={submission ?? null}
               formState={submissionForm}
-              onChangeForm={(updates) =>
-                setSubmissionForm((prev) => ({ ...prev, ...updates }))
-              }
+              onChangeForm={(updates) => setSubmissionForm((prev) => ({ ...prev, ...updates }))}
               checklist={submissionChecklist}
               isSavingDraft={saveDraftMutation.isPending}
               isSubmitting={finalizeSubmissionMutation.isPending}
@@ -175,9 +272,9 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
             />
 
             <HackerRepositoryCard
-              repositoryUrl={submission?.repository?.repositoryUrl}
-              repositoryFullName={submission?.repository?.repositoryFullName}
-              defaultBranch={submission?.repository?.defaultBranch}
+              repositoryUrl={linked?.repositoryUrl}
+              repositoryFullName={linked?.repositoryFullName}
+              defaultBranch={linked?.defaultBranch}
               commitSha={submission?.commitSha || undefined}
             />
           </div>
@@ -185,13 +282,16 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
           {/* Right / Sidebar Column */}
           <div className="lg:col-span-4 space-y-6">
             <HackerTeamWorkspace
+              key={activeHackathon.id}
+              eventId={activeHackathon.id}
+              isTeamLocked={team?.locked}
               team={team ?? null}
               incomingInvitations={incomingInvitations}
               onAcceptInvitation={async (id) => {
-                await acceptInvitationMutation.mutateAsync(id);
+                acceptInvitationMutation.mutate(id);
               }}
               onDeclineInvitation={async (id) => {
-                await declineInvitationMutation.mutateAsync(id);
+                declineInvitationMutation.mutate(id);
               }}
               isAccepting={acceptInvitationMutation.isPending}
               isDeclining={declineInvitationMutation.isPending}
@@ -204,13 +304,16 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
 
       {activeTab === 'team' && (
         <HackerTeamWorkspace
+          key={activeHackathon.id}
+          eventId={activeHackathon.id}
+          isTeamLocked={team?.locked}
           team={team ?? null}
           incomingInvitations={incomingInvitations}
           onAcceptInvitation={async (id) => {
-            await acceptInvitationMutation.mutateAsync(id);
+            acceptInvitationMutation.mutate(id);
           }}
           onDeclineInvitation={async (id) => {
-            await declineInvitationMutation.mutateAsync(id);
+            declineInvitationMutation.mutate(id);
           }}
           isAccepting={acceptInvitationMutation.isPending}
           isDeclining={declineInvitationMutation.isPending}
@@ -220,11 +323,10 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
       {activeTab === 'submission' && (
         <div className="space-y-6">
           <HackerSubmissionWorkspace
+            tracks={tracks}
             submission={submission ?? null}
             formState={submissionForm}
-            onChangeForm={(updates) =>
-              setSubmissionForm((prev) => ({ ...prev, ...updates }))
-            }
+            onChangeForm={(updates) => setSubmissionForm((prev) => ({ ...prev, ...updates }))}
             checklist={submissionChecklist}
             isSavingDraft={saveDraftMutation.isPending}
             isSubmitting={finalizeSubmissionMutation.isPending}
@@ -235,32 +337,43 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
           />
 
           <HackerRepositoryCard
-            repositoryUrl={submission?.repository?.repositoryUrl}
-            repositoryFullName={submission?.repository?.repositoryFullName}
-            defaultBranch={submission?.repository?.defaultBranch}
+            repositoryUrl={linked?.repositoryUrl}
+            repositoryFullName={linked?.repositoryFullName}
+            defaultBranch={linked?.defaultBranch}
             commitSha={submission?.commitSha || undefined}
           />
         </div>
       )}
 
       {activeTab === 'judging' && (
-        <HackerJudgingVisibility
-          isJudgingActive={activeHackathon.status === 'LIVE' || activeHackathon.status === 'COMPLETED'}
-          isResultsPublished={milestones.results === 'PUBLISHED'}
+        <TransparentJudgingView
+          key={activeHackathon.id}
+          hackathonId={activeHackathon.id}
+          submissionId={submission?.id}
         />
       )}
 
       {activeTab === 'results' && (
         <HackerResultsAndAwards
           isPublished={milestones.results === 'PUBLISHED'}
-          certificates={certificates}
+          score={outcome?.finalScore}
+          rank={outcome?.rank}
+          totalTeams={outcome?.totalRanked}
+          awards={outcome?.awardTitle ? [outcome.awardTitle] : []}
+          certificates={certificates.filter(
+            (c) => c.hackathonId === activeHackathon.id && c.status === 'ISSUED'
+          )}
         />
       )}
 
-      {activeTab === 'announcements' && (
-        <HackerAnnouncementsCard announcements={announcements} />
-      )}
+      {activeTab === 'announcements' && <HackerAnnouncementsCard announcements={announcements} />}
 
+      {activeTab === 'overview' && <JoinEvent onJoin={setActiveHackathonId} />}
+      {(acceptInvitationMutation.error || declineInvitationMutation.error) && (
+        <p role="alert">
+          {(acceptInvitationMutation.error || declineInvitationMutation.error)?.message}
+        </p>
+      )}
       {/* Consequential Final Submission Confirmation Dialog */}
       {isSubmitConfirmOpen && (
         <div
@@ -307,7 +420,9 @@ export const HackerDashboardView: React.FC<HackerDashboardViewProps> = ({
             <div className="p-3 rounded-[6px] bg-[#FFF4DC] border border-[#F0D597] text-xs font-mono text-[#785A12] flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="text-[11px] leading-relaxed">
-                <strong>Submission Lock Notice:</strong> Submitting finalizes your project. After server confirmation, your submission will be locked and assigned to judges for evaluation.
+                <strong>Submission Lock Notice:</strong> Submitting finalizes your project. After
+                server confirmation, your submission will be locked and assigned to judges for
+                evaluation.
               </div>
             </div>
 

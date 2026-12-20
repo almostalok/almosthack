@@ -9,7 +9,6 @@ import {
   RegistrationFilterState,
   RegistrationStatus,
 } from './registrations-types';
-import { MOCK_PARTICIPANTS, MOCK_REGISTRATION_METRICS } from './registrations-mock-data';
 
 export interface UseRegistrationsOptions {
   hackathonId: string;
@@ -42,60 +41,24 @@ export function useRegistrations({ hackathonId, initialFilters }: UseRegistratio
   const [isBulkRejectOpen, setIsBulkRejectOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Local state for mutations in preview mode
-  const [localParticipants, setLocalParticipants] = useState<ParticipantItem[]>(MOCK_PARTICIPANTS);
-
-  // Fetch hackathon tracks for track filter
-  const { data: rawTracks = [] } = useQuery({
+  const { data: tracks = [] } = useQuery({
     queryKey: ['hackathon-tracks', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonTracks(hackathonId);
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryFn: () => apiClient.getHackathonTracks<{ id: string; name: string }[]>(hackathonId),
   });
-
-  const tracks = useMemo(() => {
-    return rawTracks.length > 0
-      ? rawTracks.map((t: any) => ({ id: t.id, name: t.name }))
-      : [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-  }, [rawTracks]);
-
-  // Fetch participants
+  const base = '/hackathons/' + hackathonId + '/operations';
   const {
-    data: serverParticipants,
+    data: roster,
     isLoading,
     isError,
     error,
     refetch,
   } = useQuery({
-    queryKey: ['hackathon-registrations', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonRegistration(hackathonId);
-        if (Array.isArray(res) && res.length > 0) {
-          return res as ParticipantItem[];
-        }
-        return localParticipants;
-      } catch {
-        return localParticipants;
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryKey: ['roster', hackathonId],
+    queryFn: () => apiClient.get<{ participants: ParticipantItem[] }>(base),
   });
-
-  const allParticipants = serverParticipants || localParticipants;
-
+  const allParticipants = roster?.participants || [];
+  const decide = (ids: string[], status: string, reason?: string) =>
+    apiClient.post(base + '/registration', { ids, status, reason });
   // Filtered participants calculation
   const filteredParticipants = useMemo(() => {
     return allParticipants.filter((p) => {
@@ -211,80 +174,49 @@ export function useRegistrations({ hackathonId, initialFilters }: UseRegistratio
 
   // Approve Mutation
   const approveMutation = useMutation({
-    mutationFn: async (participantId: string) => {
-      setLocalParticipants((prev) =>
-        prev.map((p) => (p.id === participantId ? { ...p, status: 'APPROVED' as RegistrationStatus } : p))
-      );
-      return { success: true, participantId };
-    },
+    mutationFn: (id: string) => decide([id], 'REGISTERED'),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hackathon-registrations', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
       setApprovingParticipant(null);
     },
   });
 
   // Reject Mutation
   const rejectMutation = useMutation({
-    mutationFn: async ({ participantId, reason }: { participantId: string; reason?: string }) => {
-      setLocalParticipants((prev) =>
-        prev.map((p) =>
-          p.id === participantId
-            ? { ...p, status: 'REJECTED' as RegistrationStatus, rejectionReason: reason }
-            : p
-        )
-      );
-      return { success: true, participantId };
-    },
+    mutationFn: ({ participantId, reason }: { participantId: string; reason?: string }) =>
+      decide([participantId], 'REJECTED', reason),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hackathon-registrations', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
       setRejectingParticipant(null);
     },
   });
 
   // Waitlist Mutation
   const waitlistMutation = useMutation({
-    mutationFn: async (participantId: string) => {
-      setLocalParticipants((prev) =>
-        prev.map((p) => (p.id === participantId ? { ...p, status: 'WAITLISTED' as RegistrationStatus } : p))
-      );
-      return { success: true, participantId };
-    },
+    mutationFn: (id: string) => decide([id], 'WAITLISTED'),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hackathon-registrations', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Bulk Approve Mutation
   const bulkApproveMutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      setLocalParticipants((prev) =>
-        prev.map((p) => (ids.includes(p.id) ? { ...p, status: 'APPROVED' as RegistrationStatus } : p))
-      );
-      return { count: ids.length };
-    },
+    mutationFn: (ids: string[]) => decide(ids, 'REGISTERED'),
     onSuccess: () => {
       setSelectedIds([]);
       setIsBulkApproveOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-registrations', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Bulk Reject Mutation
   const bulkRejectMutation = useMutation({
-    mutationFn: async ({ ids, reason }: { ids: string[]; reason?: string }) => {
-      setLocalParticipants((prev) =>
-        prev.map((p) =>
-          ids.includes(p.id)
-            ? { ...p, status: 'REJECTED' as RegistrationStatus, rejectionReason: reason }
-            : p
-        )
-      );
-      return { count: ids.length };
-    },
+    mutationFn: ({ ids, reason }: { ids: string[]; reason?: string }) =>
+      decide(ids, 'REJECTED', reason),
     onSuccess: () => {
       setSelectedIds([]);
       setIsBulkRejectOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-registrations', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
@@ -363,7 +295,8 @@ export function useRegistrations({ hackathonId, initialFilters }: UseRegistratio
     // Mutations
     approveParticipant: (id: string) => approveMutation.mutate(id),
     isApproving: approveMutation.isPending,
-    rejectParticipant: (id: string, reason?: string) => rejectMutation.mutate({ participantId: id, reason }),
+    rejectParticipant: (id: string, reason?: string) =>
+      rejectMutation.mutate({ participantId: id, reason }),
     isRejecting: rejectMutation.isPending,
     waitlistParticipant: (id: string) => waitlistMutation.mutate(id),
     isWaitlisting: waitlistMutation.isPending,
@@ -377,7 +310,13 @@ export function useRegistrations({ hackathonId, initialFilters }: UseRegistratio
     // Query State
     isLoading,
     isError,
-    error,
+    error:
+      error ||
+      approveMutation.error ||
+      rejectMutation.error ||
+      waitlistMutation.error ||
+      bulkApproveMutation.error ||
+      bulkRejectMutation.error,
     refetch,
     totalPages,
   };

@@ -111,7 +111,7 @@ export const DETERMINISTIC_DASHBOARD_DATA: OrganizerDashboardData = {
     id: 'htf-2026',
     name: 'Hack The Future 2026',
     slug: 'hack-the-future-2026',
-    organization: 'AlmostHack Global Foundation',
+    organization: 'Stride Global Foundation',
     status: 'LIVE',
     startsAt: '2026-09-01T00:00:00Z',
     endsAt: '2026-09-18T23:59:59Z',

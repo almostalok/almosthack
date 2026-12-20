@@ -1,19 +1,79 @@
 'use client';
-
-export const dynamic = 'force-dynamic';
-
-import React from 'react';
 import { useParams } from 'next/navigation';
-import { PageContainer } from '@/components/application';
-import { HackathonWorkspace } from '@/components/workspace';
-
-export default function HackathonDetailPage() {
-  const params = useParams();
-  const hackathonId = (params.hackathonId as string) || 'htf-2026';
-
+import Link from 'next/link';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { EventBoard } from '@/components/analytics/EventBoard';
+import type { HackathonEntity } from '@almosthack/types';
+const modules = [
+  'analytics',
+  'configuration',
+  'rules',
+  'tracks',
+  'registrations',
+  'teams',
+  'submissions',
+  'integrity',
+  'judging',
+  'results',
+  'leaderboard',
+  'certificates',
+  'announcements',
+  'audit-logs',
+  'settings',
+];
+export default function EventHome() {
+  const { hackathonId: id } = useParams<{ hackathonId: string }>();
+  const cache = useQueryClient();
+  const { data: event, error } = useQuery<HackathonEntity>({
+    queryKey: ['hackathon', id],
+    queryFn: () => apiClient.getHackathon(id),
+  });
+  const change = useMutation({
+    mutationFn: () =>
+      event?.status === 'DRAFT' ? apiClient.publishHackathon(id) : apiClient.archiveHackathon(id),
+    onSuccess: () => cache.invalidateQueries(),
+  });
+  if (!event) return <p>{error?.message || 'Loading event…'}</p>;
+  const date = new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"});
   return (
-    <PageContainer maxWidth="7xl" className="space-y-6">
-      <HackathonWorkspace hackathonId={hackathonId} />
-    </PageContainer>
+    <div className="st-event-home space-y-5 max-w-7xl mx-auto">
+      <Link className="text-sm text-zinc-400" href="/hackathons">
+        ← Hackathons
+      </Link>
+      <header className="flex gap-3 flex-wrap items-center">
+        <h1 className="text-2xl font-semibold">{event.name}</h1>
+        <span className="text-blue-400 text-xs">{event.status}</span>
+        {['DRAFT', 'COMPLETED'].includes(event.status) && (
+          <button
+            className="ml-auto rounded-lg bg-blue-600 px-4 py-2 text-white"
+            disabled={change.isPending}
+            onClick={() => {
+              if (confirm((event.status === 'DRAFT' ? 'Publish ' : 'Archive ') + event.name + '?'))
+                change.mutate();
+            }}
+          >
+            {event.status === 'DRAFT' ? 'Publish' : 'Archive'}
+          </button>
+        )}
+      </header>
+      {change.error && <p role="alert">{change.error.message}</p>}
+      <p className="text-zinc-400 text-sm">
+        {date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}
+      </p>
+      <EventBoard id={id}/>
+      <nav aria-label="Event management" className="flex flex-wrap gap-2">
+        {modules.map((m) => (
+          <Link
+            className="capitalize px-3 py-2 bg-zinc-800 text-sm rounded-lg hover:bg-zinc-700"
+            key={m}
+            href={'/hackathons/' + id + '/' + m}
+          >
+            {m.replace('-', ' ')}
+          </Link>
+        ))}
+      </nav>
+
+    </div>
   );
 }

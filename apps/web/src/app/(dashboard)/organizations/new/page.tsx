@@ -100,7 +100,7 @@ export default function CreateOrganizationPage() {
           <input
             type="text"
             required
-            placeholder="e.g. AlmostHack Community"
+            placeholder="e.g. Stride Community"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-sans"
@@ -118,7 +118,7 @@ export default function CreateOrganizationPage() {
             </span>
             <input
               type="text"
-              placeholder="e.g. almosthack-community"
+              placeholder="e.g. stride-community"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               className="w-full rounded-lg border border-zinc-800 bg-zinc-900 pl-7 pr-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"

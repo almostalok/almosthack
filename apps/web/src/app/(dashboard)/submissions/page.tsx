@@ -25,7 +25,7 @@ export default function GlobalSubmissionsPage() {
         const res = await apiClient.getUserOrganizations();
         return Array.isArray(res) ? res : [];
       } catch {
-        return [{ id: 'org_default', name: 'AlmostHack' }];
+        return [{ id: 'org_default', name: 'Stride' }];
       }
     },
   });

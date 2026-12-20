@@ -3,20 +3,14 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import {
-  JudgeAssignmentEntity,
-  JudgingCriterionEntity,
-} from '@almosthack/types';
+import { JudgeAssignmentEntity, JudgingCriterionEntity } from '@almosthack/types';
 import {
   JudgeAssignmentStatus,
   JudgeFilterState,
   JudgeMetrics,
   JudgeScoreState,
 } from './judge-types';
-import {
-  MOCK_JUDGE_ASSIGNMENTS,
-  MOCK_JUDGING_CRITERIA,
-} from './judge-mock-data';
+const emptyCriteria: JudgingCriterionEntity[] = [];
 
 export interface UseJudgeWorkspaceOptions {
   hackathonId?: string;
@@ -29,9 +23,7 @@ export function useJudgeWorkspace({
 }: UseJudgeWorkspaceOptions = {}) {
   const queryClient = useQueryClient();
 
-  const [activeAssignmentId, setActiveAssignmentId] = useState<string>(
-    initialAssignmentId || ''
-  );
+  const [activeAssignmentId, setActiveAssignmentId] = useState<string>(initialAssignmentId || '');
   const [filters, setFilters] = useState<JudgeFilterState>({
     search: '',
     status: 'ALL',
@@ -53,37 +45,22 @@ export function useJudgeWorkspace({
     refetch: refetchAssignments,
   } = useQuery<JudgeAssignmentEntity[]>({
     queryKey: ['judge-assignments'],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getJudgeAssignments();
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_JUDGE_ASSIGNMENTS;
-      } catch {
-        return MOCK_JUDGE_ASSIGNMENTS;
-      }
-    },
+    queryFn: () => apiClient.getJudgeAssignments<JudgeAssignmentEntity[]>(),
+    select: (rows) =>
+      rows.filter((a) => (!hackathonId || a.hackathonId === hackathonId) && a.status !== 'REVOKED'),
   });
 
   // Effective Hackathon ID
   const effectiveHackathonId =
-    hackathonId || assignments[0]?.hackathonId || 'htf-2026';
+    hackathonId ||
+    assignments.find((a) => a.id === activeAssignmentId)?.hackathonId ||
+    assignments[0]?.hackathonId ||
+    '';
 
   // Fetch Criteria
-  const { data: criteria = [] } = useQuery<JudgingCriterionEntity[]>({
+  const { data: criteria = emptyCriteria } = useQuery<JudgingCriterionEntity[]>({
     queryKey: ['judging-criteria', effectiveHackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getJudgingCriteria(effectiveHackathonId);
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_JUDGING_CRITERIA;
-      } catch {
-        return MOCK_JUDGING_CRITERIA;
-      }
-    },
+    queryFn: () => apiClient.getJudgingCriteria(effectiveHackathonId),
     enabled: !!effectiveHackathonId,
   });
 
@@ -124,30 +101,22 @@ export function useJudgeWorkspace({
         // Status filter
         if (filters.status !== 'ALL') {
           if (filters.status === 'ASSIGNED' && a.status !== 'ASSIGNED') return false;
-          if (filters.status === 'IN_PROGRESS' && a.status !== 'IN_PROGRESS')
-            return false;
-          if (filters.status === 'COMPLETED' && a.status !== 'COMPLETED')
-            return false;
+          if (filters.status === 'IN_PROGRESS' && a.status !== 'IN_PROGRESS') return false;
+          if (filters.status === 'COMPLETED' && a.status !== 'COMPLETED') return false;
           if (filters.status === 'REVOKED' && a.status !== 'REVOKED') return false;
         }
 
         // Track filter
-        if (
-          filters.trackId !== 'ALL' &&
-          a.submission?.trackId !== filters.trackId
-        ) {
+        if (filters.trackId !== 'ALL' && a.submission?.trackId !== filters.trackId) {
           return false;
         }
 
         // Search text
         if (filters.search.trim()) {
           const q = filters.search.toLowerCase();
-          const matchesTitle =
-            a.submission?.title?.toLowerCase().includes(q) ?? false;
-          const matchesTeam =
-            a.submission?.team?.name?.toLowerCase().includes(q) ?? false;
-          const matchesTrack =
-            a.submission?.track?.name?.toLowerCase().includes(q) ?? false;
+          const matchesTitle = a.submission?.title?.toLowerCase().includes(q) ?? false;
+          const matchesTeam = a.submission?.team?.name?.toLowerCase().includes(q) ?? false;
+          const matchesTrack = a.submission?.track?.name?.toLowerCase().includes(q) ?? false;
 
           if (!matchesTitle && !matchesTeam && !matchesTrack) return false;
         }
@@ -156,17 +125,12 @@ export function useJudgeWorkspace({
       })
       .sort((a, b) => {
         if (filters.sortBy === 'title') {
-          return (a.submission?.title || '').localeCompare(
-            b.submission?.title || ''
-          );
+          return (a.submission?.title || '').localeCompare(b.submission?.title || '');
         }
         if (filters.sortBy === 'status') {
           return a.status.localeCompare(b.status);
         }
-        return (
-          new Date(b.assignedAt || 0).getTime() -
-          new Date(a.assignedAt || 0).getTime()
-        );
+        return new Date(b.assignedAt || 0).getTime() - new Date(a.assignedAt || 0).getTime();
       });
   }, [assignments, filters]);
 
@@ -174,12 +138,9 @@ export function useJudgeWorkspace({
   const metrics: JudgeMetrics = useMemo(() => {
     const totalAssigned = assignments.length;
     const completed = assignments.filter((a) => a.status === 'COMPLETED').length;
-    const inProgress = assignments.filter(
-      (a) => a.status === 'IN_PROGRESS'
-    ).length;
+    const inProgress = assignments.filter((a) => a.status === 'IN_PROGRESS').length;
     const conflicts = assignments.filter((a) => a.status === 'REVOKED').length;
-    const progressPercent =
-      totalAssigned > 0 ? Math.round((completed / totalAssigned) * 100) : 0;
+    const progressPercent = totalAssigned > 0 ? Math.round((completed / totalAssigned) * 100) : 0;
 
     return {
       totalAssigned,
@@ -198,15 +159,12 @@ export function useJudgeWorkspace({
     }));
   }, []);
 
-  const handleCommentChange = useCallback(
-    (criterionId: string, comment: string) => {
-      setScoresMap((prev) => ({
-        ...prev,
-        [criterionId]: { ...prev[criterionId], comment },
-      }));
-    },
-    []
-  );
+  const handleCommentChange = useCallback((criterionId: string, comment: string) => {
+    setScoresMap((prev) => ({
+      ...prev,
+      [criterionId]: { ...prev[criterionId], comment },
+    }));
+  }, []);
 
   // Live Score Calculation Preview
   const calculatedTotalPercent = useMemo(() => {
@@ -285,11 +243,11 @@ export function useJudgeWorkspace({
   const declareConflictMutation = useMutation({
     mutationFn: async (reason: string) => {
       if (!activeAssignment) return;
-      // In a production backend, this re-assigns or marks conflict
-      return { success: true, reason };
+      return apiClient.post('/judge-assignments/' + activeAssignment.id + '/conflict', { reason });
     },
     onSuccess: () => {
       setIsConflictModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['judging-panel'] });
       queryClient.invalidateQueries({ queryKey: ['judge-assignments'] });
       // Move to next pending
       const nextPending = assignments.find(

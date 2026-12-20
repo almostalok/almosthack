@@ -1,44 +1,48 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../providers/auth-provider';
+import { apiClient } from '../lib/api-client';
+import { usePathname, useRouter } from 'next/navigation';
 import { RoleName } from '@almosthack/types';
 
 export interface WorkspaceItem {
   id: string;
   name: string;
   slug: string;
-  status: 'LIVE' | 'DRAFT' | 'JUDGING' | 'COMPLETED' | 'ARCHIVED';
+  status: 'PUBLISHED' | 'LIVE' | 'DRAFT' | 'JUDGING' | 'COMPLETED' | 'ARCHIVED';
   role: string;
   participantCount?: number;
 }
 
-export const DEFAULT_WORKSPACES: WorkspaceItem[] = [
-  {
-    id: 'htf-2026',
-    name: 'Hack The Future 2026',
-    slug: 'hack-the-future-2026',
-    status: 'LIVE',
-    role: 'ORGANIZER',
-    participantCount: 847,
-  },
-  {
-    id: 'codesprint-2026',
-    name: 'CodeSprint 2026',
-    slug: 'codesprint-2026',
-    status: 'DRAFT',
-    role: 'ORGANIZER',
-    participantCount: 124,
-  },
-  {
-    id: 'buildfest-2025',
-    name: 'BuildFest Global 2025',
-    slug: 'buildfest-global-2025',
-    status: 'COMPLETED',
-    role: 'ORGANIZER',
-    participantCount: 1420,
-  },
-];
+export function eventHref(event: WorkspaceItem) {
+  return '/hackathons/' + event.id + (event.role === 'PARTICIPANT' ? '/workspace' : '');
+}
+export function useEvents() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['events', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      type Event = Pick<WorkspaceItem, 'id' | 'name' | 'slug' | 'status'>;
+      type Membership = { role: string; organization: { id: string } };
+      const [orgs, participating] = await Promise.all([
+        apiClient.getUserOrganizations<Membership[]>(),
+        apiClient.getHackathons<Event[]>(),
+      ]);
+      const owned = await Promise.all(
+        orgs
+          .filter((m) => ['OWNER', 'ADMIN'].includes(m.role))
+          .map((m) => apiClient.getOrganizationHackathons<Event[]>(m.organization.id))
+      );
+      return [
+        ...owned.flat().map((h) => ({ ...h, role: 'ORGANIZER' })),
+        ...participating.map((h) => ({ ...h, role: 'PARTICIPANT' })),
+      ];
+    },
+  });
+}
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = 'almosthack_sidebar_collapsed';
 
@@ -49,8 +53,36 @@ export function useShellState(initialRole: RoleName = RoleName.ORGANIZER) {
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState<boolean>(false);
   const [activeRole, setActiveRole] = useState<RoleName>(initialRole);
-  const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>(DEFAULT_WORKSPACES);
-  const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceItem>(DEFAULT_WORKSPACES[0]);
+  const router = useRouter();
+  const { data: workspaces = [] } = useEvents();
+  const id = pathname.split('/')[2];
+  const activeWorkspace: WorkspaceItem = workspaces.find(
+    (w) => w.id === id && w.role === (pathname.endsWith('/workspace') ? 'PARTICIPANT' : 'ORGANIZER')
+  ) ||
+    workspaces.find((w) => w.role === activeRole) || {
+      id: '',
+      name: 'Stride',
+      slug: '',
+      role: activeRole,
+      status: 'DRAFT',
+    };
+  useEffect(() => {
+    if (pathname === '/judging' || pathname.endsWith('/judge')) setActiveRole(RoleName.JUDGE);
+    else if (
+      pathname.endsWith('/workspace') ||
+      [
+        '/teams',
+        '/submissions',
+        '/repositories',
+        '/results',
+        '/judging-status',
+        '/certificates',
+      ].includes(pathname)
+    )
+      setActiveRole(RoleName.PARTICIPANT);
+    else if (pathname.startsWith('/organizations') || pathname.startsWith('/hackathons/'))
+      setActiveRole(RoleName.ORGANIZER);
+  }, [pathname]);
 
   // Load saved sidebar collapse preference from localStorage
   useEffect(() => {
@@ -89,9 +121,12 @@ export function useShellState(initialRole: RoleName = RoleName.ORGANIZER) {
     });
   }, []);
 
-  const selectWorkspace = useCallback((workspace: WorkspaceItem) => {
-    setActiveWorkspace(workspace);
-  }, []);
+  const selectWorkspace = useCallback(
+    (workspace: WorkspaceItem) => {
+      router.push(eventHref(workspace));
+    },
+    [router]
+  );
 
   return {
     isCollapsed,
@@ -106,7 +141,6 @@ export function useShellState(initialRole: RoleName = RoleName.ORGANIZER) {
     activeRole,
     setActiveRole,
     workspaces,
-    setWorkspaces,
     activeWorkspace,
     selectWorkspace,
     currentPath: pathname,

@@ -77,7 +77,7 @@ export const HackerHeroCommandCenter: React.FC<HackerHeroCommandCenterProps> = (
   );
 
   return (
-    <div className="p-6 rounded-[12px] bg-[#FFFDF8] border border-[#DCDDD3] shadow-xs space-y-6 text-left">
+    <div className="st-builder p-6 rounded-[12px] bg-[#FFFDF8] border border-[#DCDDD3] shadow-xs space-y-6 text-left">
       {/* Top Greeting & Hackathon Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCDDD3] pb-4">
         <div className="space-y-1">

@@ -5,14 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  Award,
-  ArrowLeft,
-  Stamp,
-  FileCheck,
-  ShieldCheck,
-  Sliders,
-} from 'lucide-react';
+import { Award, ArrowLeft, Stamp, FileCheck, ShieldCheck, Sliders } from 'lucide-react';
 import { useCertificates } from './use-certificates';
 import { CertificateSummaryCards } from './CertificateSummaryCards';
 import { CertificateToolbar } from './CertificateToolbar';
@@ -35,22 +28,11 @@ export const CertificateManagementView: React.FC<CertificateManagementViewProps>
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
     queryKey: ['hackathon', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathon(hackathonId);
-      } catch {
-        return {
-          id: hackathonId,
-          name: 'Hack The Future 2026',
-          slug: 'hack-the-future-2026',
-          status: 'PUBLISHED',
-        };
-      }
-    },
+    queryFn: () => apiClient.getHackathon(hackathonId),
   });
-
   const {
     certificates,
+    error,
     allCertificates,
     summary,
     filters,
@@ -74,7 +56,8 @@ export const CertificateManagementView: React.FC<CertificateManagementViewProps>
   } = useCertificates({ hackathonId });
 
   const [activeRevokeTarget, setActiveRevokeTarget] = React.useState<CertificateItem | null>(null);
-  const [activeRegenerateTarget, setActiveRegenerateTarget] = React.useState<CertificateItem | null>(null);
+  const [activeRegenerateTarget, setActiveRegenerateTarget] =
+    React.useState<CertificateItem | null>(null);
 
   const breadcrumbs = [
     { label: 'Hackathons', href: '/hackathons' },
@@ -88,7 +71,7 @@ export const CertificateManagementView: React.FC<CertificateManagementViewProps>
       role="region"
       aria-label="Certificate Management Command Center"
     >
-      {/* Top Header & Breadcrumbs */}
+      {error && <p role="alert">{error.message}</p>}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 
@@ -99,11 +82,12 @@ export const CertificateManagementView: React.FC<CertificateManagementViewProps>
                 Certificates & Verified Credentials
               </h1>
               <span className="text-xs font-mono font-bold bg-[#E2EBDD] text-[#028051] px-2.5 py-0.5 rounded-[6px] border border-[#B8CEB0]">
-                SHA-256 Verified
+                Registry lookup
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Issue, manage, and verify official participant and winner credentials with cryptographic proof.
+              Issue, manage, and verify official participant and winner credentials using the public
+              registry.
             </p>
           </div>
 

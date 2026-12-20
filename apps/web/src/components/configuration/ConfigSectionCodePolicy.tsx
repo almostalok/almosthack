@@ -162,7 +162,7 @@ export const ConfigSectionCodePolicy: React.FC<ConfigSectionCodePolicyProps> = (
                 className="w-full bg-[#FFFDF8] border border-[#DCDDD3] text-[#171914] text-xs font-mono rounded-[8px] p-2.5 focus:outline-none focus:border-[#028051] disabled:opacity-60"
               >
                 <option value={RepositoryPolicy.PLATFORM_MANAGED}>
-                  PLATFORM MANAGED (AlmostHack creates clean GitHub repo)
+                  PLATFORM MANAGED (Stride creates clean GitHub repo)
                 </option>
                 <option value={RepositoryPolicy.EXTERNAL_ALLOWED}>
                   EXTERNAL ALLOWED (Builders link existing repository)

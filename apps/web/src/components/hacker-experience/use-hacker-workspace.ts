@@ -13,63 +13,43 @@ import {
   HackathonStatus,
 } from '@almosthack/types';
 import { CertificateItem } from '../certificates/certificates-types';
-import {
-  HackerNextAction,
-  HackerMilestoneState,
-  HackerSubmissionFormState,
-} from './hacker-types';
-import {
-  MOCK_HACKER_HACKATHONS,
-  MOCK_HACKER_TEAM,
-  MOCK_INCOMING_INVITATIONS,
-  MOCK_HACKER_SUBMISSION,
-  MOCK_HACKER_ANNOUNCEMENTS,
-  MOCK_HACKER_CERTIFICATES,
-} from './hacker-mock-data';
+import { HackerNextAction, HackerMilestoneState, HackerSubmissionFormState } from './hacker-types';
 
 export interface UseHackerWorkspaceOptions {
   initialHackathonId?: string;
+  initialTab?:
+    'overview' | 'team' | 'submission' | 'judging' | 'results' | 'certificates' | 'announcements';
 }
 
 export function useHackerWorkspace({
   initialHackathonId,
+  initialTab,
 }: UseHackerWorkspaceOptions = {}) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const [activeHackathonId, setActiveHackathonId] = useState<string>(
-    initialHackathonId || ''
-  );
+  const [activeHackathonId, setActiveHackathonId] = useState<string>(initialHackathonId || '');
   const [activeTab, setActiveTab] = useState<
     'overview' | 'team' | 'submission' | 'judging' | 'results' | 'certificates' | 'announcements'
-  >('overview');
+  >(initialTab === 'certificates' ? 'results' : initialTab || 'overview');
 
   // Fetch Hacker's Hackathons
   const {
     data: hackathons = [],
     isLoading: isLoadingHackathons,
+    error: eventError,
   } = useQuery<HackathonEntity[]>({
-    queryKey: ['hacker-hackathons'],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathons();
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_HACKER_HACKATHONS;
-      } catch {
-        return MOCK_HACKER_HACKATHONS;
-      }
-    },
+    queryKey: ['hacker-hackathons', user?.id],
+    queryFn: () => apiClient.getHackathons(),
   });
 
   // Effective Active Hackathon
   const activeHackathon = useMemo(() => {
     if (activeHackathonId) {
       const found = hackathons.find((h) => h.id === activeHackathonId);
-      if (found) return found;
+      return found;
     }
-    return hackathons[0] || MOCK_HACKER_HACKATHONS[0];
+    return hackathons[0];
   }, [hackathons, activeHackathonId]);
 
   useEffect(() => {
@@ -78,7 +58,7 @@ export function useHackerWorkspace({
     }
   }, [hackathons, activeHackathonId]);
 
-  const effectiveHackathonId = activeHackathon?.id || 'htf-2026';
+  const effectiveHackathonId = activeHackathon?.id || '';
 
   // Fetch Hacker's Team in this Hackathon
   const {
@@ -87,37 +67,42 @@ export function useHackerWorkspace({
     refetch: refetchTeam,
   } = useQuery<TeamEntity | null>({
     queryKey: ['hacker-my-team', effectiveHackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getMyTeam(effectiveHackathonId);
-        if (res && res.id) {
-          return res;
-        }
-        return MOCK_HACKER_TEAM;
-      } catch {
-        return MOCK_HACKER_TEAM;
-      }
-    },
+    queryFn: () => apiClient.getMyTeam(effectiveHackathonId),
     enabled: !!effectiveHackathonId,
   });
 
+  const { data: tracks = [] } = useQuery<{ id: string; name: string }[]>({
+    queryKey: ['hackathon-tracks', effectiveHackathonId],
+    queryFn: () => apiClient.getHackathonTracks(effectiveHackathonId),
+    enabled: !!effectiveHackathonId,
+  });
+  const { data: repository } = useQuery<{
+    repositoryUrl: string;
+    repositoryFullName: string;
+    defaultBranch: string;
+  } | null>({
+    queryKey: ['team-repository', team?.id],
+    queryFn: () => apiClient.getTeamRepository(team!.id),
+    enabled: !!team?.id,
+    retry: false,
+  });
+  const { data: feedback = [] } = useQuery<
+    {
+      submissionId: string;
+      rank: number;
+      finalScore: number;
+      totalRanked: number;
+      awardTitle?: string;
+    }[]
+  >({
+    queryKey: ['feedback', effectiveHackathonId, user?.id],
+    queryFn: () => apiClient.get('/hackathons/' + effectiveHackathonId + '/operations/feedback'),
+    enabled: !!effectiveHackathonId,
+  });
   // Fetch Pending Invitations for this Hackathon
-  const {
-    data: incomingInvitations = [],
-    refetch: refetchInvitations,
-  } = useQuery<any[]>({
+  const { data: incomingInvitations = [], refetch: refetchInvitations } = useQuery<any[]>({
     queryKey: ['hacker-team-invitations', effectiveHackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getMyTeamInvitations(effectiveHackathonId);
-        if (Array.isArray(res)) {
-          return res;
-        }
-        return MOCK_INCOMING_INVITATIONS;
-      } catch {
-        return MOCK_INCOMING_INVITATIONS;
-      }
-    },
+    queryFn: () => apiClient.getMyTeamInvitations(effectiveHackathonId),
     enabled: !!effectiveHackathonId,
   });
 
@@ -128,53 +113,27 @@ export function useHackerWorkspace({
     refetch: refetchSubmission,
   } = useQuery<SubmissionEntity | null>({
     queryKey: ['hacker-team-submission', team?.id],
-    queryFn: async () => {
-      if (!team?.id) return null;
-      try {
-        const res = await apiClient.getTeamSubmission(team.id);
-        if (res && res.id) {
-          return res;
-        }
-        return MOCK_HACKER_SUBMISSION;
-      } catch {
-        return MOCK_HACKER_SUBMISSION;
-      }
-    },
+    queryFn: () => apiClient.getTeamSubmission(team!.id),
     enabled: !!team?.id,
   });
 
+  const outcome = feedback.find((x) => x.submissionId === submission?.id);
+  const submitted = ['SUBMITTED', 'FINALIZED', 'UNDER_REVIEW'].includes(submission?.status || '');
   // Fetch Hackathon Announcements
   const { data: announcements = [] } = useQuery<AnnouncementEntity[]>({
     queryKey: ['hacker-announcements', effectiveHackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonAnnouncements(effectiveHackathonId);
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_HACKER_ANNOUNCEMENTS;
-      } catch {
-        return MOCK_HACKER_ANNOUNCEMENTS;
-      }
-    },
+    queryFn: () => apiClient.getHackathonAnnouncements(effectiveHackathonId),
     enabled: !!effectiveHackathonId,
   });
 
   // Fetch User Certificates
   const { data: certificates = [] } = useQuery<CertificateItem[]>({
     queryKey: ['hacker-certificates', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return MOCK_HACKER_CERTIFICATES;
-      try {
-        const res = await apiClient.getUserCertificates(user.id);
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_HACKER_CERTIFICATES;
-      } catch {
-        return MOCK_HACKER_CERTIFICATES;
-      }
-    },
+    queryFn: async () =>
+      (await apiClient.get<CertificateItem[]>('/me/certificates')).map((c) => ({
+        ...c,
+        verificationUrl: location.origin + '/verify/' + c.verificationId,
+      })),
   });
 
   // Submission Form State
@@ -191,6 +150,19 @@ export function useHackerWorkspace({
   const [submissionSuccessMessage, setSubmissionSuccessMessage] = useState<string>('');
   const [actionError, setActionError] = useState<string>('');
 
+  useEffect(() => {
+    setSubmissionForm({
+      title: '',
+      description: '',
+      trackId: '',
+      videoUrl: '',
+      demoUrl: '',
+      repositoryUrl: '',
+    });
+    setActionError('');
+    setSubmissionSuccessMessage('');
+    setIsSubmitConfirmOpen(false);
+  }, [effectiveHackathonId, team?.id]);
   // Sync submission form when submission data loads
   useEffect(() => {
     if (submission) {
@@ -199,7 +171,7 @@ export function useHackerWorkspace({
         description: submission.description || '',
         trackId: submission.trackId || '',
         demoUrl: submission.demoUrl || '',
-        videoUrl: '',
+        videoUrl: submission.documentationUrl || '',
         repositoryUrl: submission.repository?.repositoryUrl || '',
       });
     }
@@ -209,11 +181,22 @@ export function useHackerWorkspace({
   const submissionChecklist = useMemo(() => {
     const checks = [
       { id: 'title', label: 'Project Name', isComplete: !!submissionForm.title.trim() },
-      { id: 'description', label: 'Project Description', isComplete: submissionForm.description.trim().length >= 20 },
-      { id: 'track', label: 'Track Selected', isComplete: !!submissionForm.trackId },
-      { id: 'repo', label: 'Repository Connected', isComplete: !!(submissionForm.repositoryUrl || submission?.repository?.repositoryUrl) },
+      {
+        id: 'description',
+        label: 'Project Description',
+        isComplete: submissionForm.description.trim().length >= 20,
+      },
+      {
+        id: 'track',
+        label: 'Track Selected',
+        isComplete: tracks.length === 0 || !!submissionForm.trackId,
+      },
+      {
+        id: 'repo',
+        label: 'Repository Connected',
+        isComplete: !!(repository || submission?.repository),
+      },
       { id: 'demo', label: 'Live Demo URL', isComplete: !!submissionForm.demoUrl.trim() },
-      { id: 'commit', label: 'Deterministic Commit SHA', isComplete: !!submission?.commitSha },
     ];
 
     const completedItems = checks.filter((c) => c.isComplete).length;
@@ -227,16 +210,16 @@ export function useHackerWorkspace({
       completionPercent,
       isReadyToSubmit: completedItems === totalItems,
     };
-  }, [submissionForm, submission]);
+  }, [submissionForm, submission, tracks, repository]);
 
   // Milestone Progress State Engine
   const milestones: HackerMilestoneState = useMemo(() => {
     const isRegistered = !!activeHackathon;
     const isTeamFormed = !!team && (team.memberCount || 0) > 0;
-    const isRepoConnected = !!(submission?.repository || team?.members);
-    const submissionStatus = submission?.status === 'SUBMITTED' ? 'SUBMITTED' : 'DRAFT';
-    const isJudging = activeHackathon?.status === HackathonStatus.COMPLETED || submission?.status === 'SUBMITTED';
-    const isResultsPublished = activeHackathon?.status === HackathonStatus.COMPLETED;
+    const isRepoConnected = !!(submission?.repository || repository);
+    const submissionStatus = submitted ? 'SUBMITTED' : 'DRAFT';
+    const isJudging = activeHackathon?.status === HackathonStatus.COMPLETED || submitted;
+    const isResultsPublished = !!outcome;
     const certificateIssued = certificates.some((c) => c.hackathonId === effectiveHackathonId);
 
     return {
@@ -245,15 +228,29 @@ export function useHackerWorkspace({
       repository: isRepoConnected ? 'COMPLETED' : 'PENDING',
       submission: {
         status: submissionStatus,
-        completionPercent: submissionStatus === 'SUBMITTED' ? 100 : submissionChecklist.completionPercent,
-        completedItems: submissionStatus === 'SUBMITTED' ? submissionChecklist.totalItems : submissionChecklist.completedItems,
+        completionPercent:
+          submissionStatus === 'SUBMITTED' ? 100 : submissionChecklist.completionPercent,
+        completedItems:
+          submissionStatus === 'SUBMITTED'
+            ? submissionChecklist.totalItems
+            : submissionChecklist.completedItems,
         totalItems: submissionChecklist.totalItems,
       },
       judging: isJudging ? (isResultsPublished ? 'COMPLETED' : 'IN_PROGRESS') : 'NOT_STARTED',
       results: isResultsPublished ? 'PUBLISHED' : 'UNPUBLISHED',
-      certificate: certificateIssued ? 'ISSUED' : (isResultsPublished ? 'ELIGIBLE' : 'NONE'),
+      certificate: certificateIssued ? 'ISSUED' : isResultsPublished ? 'ELIGIBLE' : 'NONE',
     };
-  }, [activeHackathon, team, submission, submissionChecklist, certificates, effectiveHackathonId]);
+  }, [
+    activeHackathon,
+    team,
+    submission,
+    submissionChecklist,
+    certificates,
+    effectiveHackathonId,
+    outcome,
+    submitted,
+    repository,
+  ]);
 
   // Next Action Engine
   const nextAction: HackerNextAction = useMemo(() => {
@@ -262,7 +259,8 @@ export function useHackerWorkspace({
       return {
         type: 'COMPLETE_REGISTRATION',
         title: 'Complete Your Registration',
-        description: 'You are not yet registered for this hackathon. Confirm participation to start.',
+        description:
+          'You are not yet registered for this hackathon. Confirm participation to start.',
         actionLabel: 'Register Now',
         actionTarget: 'registration',
         priority: 'URGENT',
@@ -282,11 +280,12 @@ export function useHackerWorkspace({
     }
 
     // 3. Check repository
-    if (!submission?.repository && !team.description) {
+    if (!submission?.repository && !repository) {
       return {
         type: 'CONNECT_REPOSITORY',
         title: 'Connect GitHub Repository',
-        description: 'Link your GitHub repo to enable automatic commit SHA verification and integrity scans.',
+        description:
+          'Link your GitHub repo to enable automatic commit SHA verification and integrity scans.',
         actionLabel: 'Connect Repository',
         actionTarget: 'submission',
         priority: 'HIGH',
@@ -294,12 +293,12 @@ export function useHackerWorkspace({
     }
 
     // 4. Check submission status
-    if (submission?.status !== 'SUBMITTED') {
+    if (!submitted) {
       if (submissionChecklist.isReadyToSubmit) {
         return {
           type: 'SUBMIT_PROJECT',
           title: 'Ready for Final Submission',
-          description: 'All 6 required fields are complete. Review and finalize before the deadline!',
+          description: 'All required fields are complete. Review and finalize before the deadline!',
           actionLabel: 'Review & Submit Project',
           actionTarget: 'submission',
           progressPercent: 100,
@@ -323,7 +322,8 @@ export function useHackerWorkspace({
       return {
         type: 'VIEW_RESULTS',
         title: 'Official Results Published!',
-        description: 'Rankings and awards have been published by the organizers. Check your placement!',
+        description:
+          'Rankings and awards have been published by the organizers. Check your placement!',
         actionLabel: 'View Official Results',
         actionTarget: 'results',
         priority: 'HIGH',
@@ -334,22 +334,24 @@ export function useHackerWorkspace({
     return {
       type: 'AWAIT_JUDGING',
       title: 'Submission Received · In Evaluation',
-      description: 'Your project is locked and being reviewed by the judging panel. Watch for announcements.',
+      description:
+        'Your project is locked and being reviewed by the judging panel. Watch for announcements.',
       actionLabel: 'View Judging Status',
       actionTarget: 'judging',
       priority: 'NORMAL',
     };
-  }, [activeHackathon, team, submission, submissionChecklist, milestones]);
+  }, [activeHackathon, team, submission, submissionChecklist, milestones, repository, submitted]);
 
   // Mutations
   const saveDraftMutation = useMutation({
     mutationFn: async () => {
-      if (!team?.id) return;
+      if (!team?.id) throw new Error('Join or create a team first.');
       return apiClient.createOrUpdateSubmissionDraft(team.id, {
         title: submissionForm.title,
         description: submissionForm.description,
         trackId: submissionForm.trackId || undefined,
         demoUrl: submissionForm.demoUrl || undefined,
+        documentationUrl: submissionForm.videoUrl || undefined,
       });
     },
     onSuccess: () => {
@@ -363,8 +365,9 @@ export function useHackerWorkspace({
 
   const finalizeSubmissionMutation = useMutation({
     mutationFn: async () => {
-      if (!submission?.id) return;
-      return apiClient.finalizeSubmission(submission.id);
+      const draft = await saveDraftMutation.mutateAsync();
+      if (!draft?.id) throw new Error('Save a team draft first.');
+      return apiClient.finalizeSubmission(draft.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hacker-team-submission', team?.id] });
@@ -375,6 +378,7 @@ export function useHackerWorkspace({
       setActionError('');
     },
     onError: (err: any) => {
+      setIsSubmitConfirmOpen(false);
       setActionError(err?.message || 'Failed to finalize submission');
     },
   });
@@ -385,7 +389,9 @@ export function useHackerWorkspace({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hacker-my-team', effectiveHackathonId] });
-      queryClient.invalidateQueries({ queryKey: ['hacker-team-invitations', effectiveHackathonId] });
+      queryClient.invalidateQueries({
+        queryKey: ['hacker-team-invitations', effectiveHackathonId],
+      });
     },
   });
 
@@ -394,11 +400,18 @@ export function useHackerWorkspace({
       return apiClient.declineTeamInvitation(invitationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hacker-team-invitations', effectiveHackathonId] });
+      queryClient.invalidateQueries({
+        queryKey: ['hacker-team-invitations', effectiveHackathonId],
+      });
     },
   });
 
   return {
+    tracks,
+    repository,
+    outcome,
+    submitted,
+    eventError,
     hackathons,
     activeHackathon,
     setActiveHackathonId,

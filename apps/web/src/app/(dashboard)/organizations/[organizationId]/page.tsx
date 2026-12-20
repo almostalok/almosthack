@@ -238,7 +238,7 @@ export default function OrganizationDetailPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="st-org max-w-5xl mx-auto space-y-6">
       {/* Back Button & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/80 pb-5">
         <div className="flex items-center gap-4">

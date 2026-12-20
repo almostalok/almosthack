@@ -11,11 +11,6 @@ import {
   TeamFilterState,
   TeamStatus,
 } from './teams-types';
-import {
-  MOCK_TEAMS,
-  MOCK_UNASSIGNED_PARTICIPANTS,
-  MOCK_TEAM_METRICS,
-} from './teams-mock-data';
 
 export interface UseTeamsOptions {
   hackathonId: string;
@@ -24,12 +19,6 @@ export interface UseTeamsOptions {
 
 export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
   const queryClient = useQueryClient();
-
-  // Local state for interactive preview
-  const [localTeams, setLocalTeams] = useState<TeamItem[]>(MOCK_TEAMS);
-  const [localUnassigned, setLocalUnassigned] = useState<UnassignedParticipantItem[]>(
-    MOCK_UNASSIGNED_PARTICIPANTS
-  );
 
   // Filters State
   const [filters, setFilters] = useState<TeamFilterState>({
@@ -53,76 +42,34 @@ export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
     member: TeamMemberItem;
   } | null>(null);
   const [disbandingTeam, setDisbandingTeam] = useState<TeamItem | null>(null);
-  const [assigningParticipant, setAssigningParticipant] = useState<UnassignedParticipantItem | null>(null);
+  const [assigningParticipant, setAssigningParticipant] =
+    useState<UnassignedParticipantItem | null>(null);
 
-  // Fetch hackathon configuration for team sizing boundaries
-  const { data: config } = useQuery({
-    queryKey: ['hackathon-config', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathonConfiguration(hackathonId);
-      } catch {
-        return {
-          minTeamSize: 2,
-          maxTeamSize: 4,
-          participationMode: 'BOTH',
-        };
-      }
-    },
-    enabled: Boolean(hackathonId),
-  });
-
-  const minTeamSize = config?.minTeamSize ?? 2;
-  const maxTeamSize = config?.maxTeamSize ?? 4;
-
-  // Fetch tracks
-  const { data: rawTracks = [] } = useQuery({
+  const { data: tracks = [] } = useQuery({
     queryKey: ['hackathon-tracks', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonTracks(hackathonId);
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryFn: () => apiClient.getHackathonTracks<{ id: string; name: string }[]>(hackathonId),
   });
-
-  const tracks = useMemo(() => {
-    return rawTracks.length > 0
-      ? rawTracks.map((t: any) => ({ id: t.id, name: t.name }))
-      : [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-  }, [rawTracks]);
-
-  // Fetch teams from server or fallback
+  const base = '/hackathons/' + hackathonId + '/operations';
   const {
-    data: serverTeams,
+    data: roster,
     isLoading,
     isError,
     error,
     refetch,
   } = useQuery({
-    queryKey: ['hackathon-teams', hackathonId],
-    queryFn: async () => {
-      try {
-        // Query server if endpoint exists
-        return localTeams;
-      } catch {
-        return localTeams;
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryKey: ['roster', hackathonId],
+    queryFn: () =>
+      apiClient.get<{
+        teams: TeamItem[];
+        unassigned: UnassignedParticipantItem[];
+        minTeamSize: number;
+        maxTeamSize: number;
+      }>(base),
   });
-
-  const allTeams = serverTeams || localTeams;
-
+  const allTeams = roster?.teams || [],
+    localUnassigned = roster?.unassigned || [],
+    minTeamSize = roster?.minTeamSize || 1,
+    maxTeamSize = roster?.maxTeamSize || 4;
   // Filtered Teams
   const filteredTeams = useMemo(() => {
     return allTeams.filter((t) => {
@@ -132,8 +79,8 @@ export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
         const matchesName = t.name.toLowerCase().includes(q);
         const matchesTrack = t.trackName?.toLowerCase().includes(q) || false;
         const matchesCaptain = t.captain.name.toLowerCase().includes(q);
-        const matchesMembers = t.members.some((m) =>
-          m.name.toLowerCase().includes(q) || m.college?.toLowerCase().includes(q)
+        const matchesMembers = t.members.some(
+          (m) => m.name.toLowerCase().includes(q) || m.college?.toLowerCase().includes(q)
         );
         if (!matchesName && !matchesTrack && !matchesCaptain && !matchesMembers) {
           return false;
@@ -240,232 +187,51 @@ export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
 
   // Mutation: Create Team
   const createTeamMutation = useMutation({
-    mutationFn: async ({
-      name,
-      trackId,
-      captainName,
-    }: {
-      name: string;
-      trackId?: string;
-      captainName: string;
-    }) => {
-      const track = tracks.find((tr) => tr.id === trackId);
-      const newTeam: TeamItem = {
-        id: `team_${Date.now()}`,
-        hackathonId,
-        name: name.trim(),
-        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        trackId: trackId || undefined,
-        trackName: track?.name || undefined,
-        status: 'ACTIVE',
-        sizeStatus: minTeamSize > 1 ? 'BELOW_MIN' : 'COMPLETE',
-        memberCount: 1,
-        minTeamSize,
-        maxTeamSize,
-        captain: {
-          id: `mem_${Date.now()}`,
-          userId: `usr_${Date.now()}`,
-          name: captainName.trim() || 'Team Lead',
-        },
-        members: [
-          {
-            id: `mem_${Date.now()}`,
-            userId: `usr_${Date.now()}`,
-            name: captainName.trim() || 'Team Lead',
-            username: captainName.toLowerCase().replace(/\s+/g, '_') || 'team_lead',
-            email: `${captainName.toLowerCase().replace(/\s+/g, '.')}@hackathon.dev`,
-            skills: ['Generalist'],
-            role: 'CAPTAIN',
-            status: 'ACTIVE',
-            joinedAt: new Date().toISOString(),
-          },
-        ],
-        invitations: [],
-        submissionStatus: 'NONE',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      setLocalTeams((prev) => [newTeam, ...prev]);
-      return newTeam;
-    },
+    mutationFn: (data: { name: string; trackId?: string; captainName: string }) =>
+      apiClient.post<{ id: string }>(base + '/create', data),
     onSuccess: (newTeam) => {
       setIsCreateTeamOpen(false);
       setSelectedTeamId(newTeam.id);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-teams', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Mutation: Add Member to Team
   const addMemberMutation = useMutation({
-    mutationFn: async ({
-      teamId,
-      unassignedId,
-    }: {
-      teamId: string;
-      unassignedId: string;
-    }) => {
-      const candidate = localUnassigned.find((u) => u.id === unassignedId);
-      if (!candidate) throw new Error('Participant not found.');
-
-      setLocalTeams((prev) =>
-        prev.map((t) => {
-          if (t.id === teamId) {
-            const newMember: TeamMemberItem = {
-              id: `mem_${Date.now()}`,
-              userId: candidate.userId,
-              name: candidate.name,
-              username: candidate.username,
-              email: candidate.email,
-              college: candidate.college,
-              branch: candidate.branch,
-              skills: candidate.skills,
-              role: 'MEMBER',
-              status: 'ACTIVE',
-              joinedAt: new Date().toISOString(),
-            };
-            const updatedMembers = [...t.members, newMember];
-            const newCount = updatedMembers.length;
-            const newSizeStatus =
-              newCount >= t.maxTeamSize
-                ? 'FULL'
-                : newCount >= t.minTeamSize
-                ? 'COMPLETE'
-                : 'BELOW_MIN';
-
-            return {
-              ...t,
-              members: updatedMembers,
-              memberCount: newCount,
-              sizeStatus: newSizeStatus,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return t;
-        })
-      );
-
-      // Remove from unassigned
-      setLocalUnassigned((prev) => prev.filter((u) => u.id !== unassignedId));
-      return { success: true };
-    },
+    mutationFn: (data: { teamId: string; unassignedId: string }) =>
+      apiClient.post(base + '/add', data),
     onSuccess: () => {
       setAddingMemberTeam(null);
       setAssigningParticipant(null);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-teams', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Mutation: Remove Member from Team
   const removeMemberMutation = useMutation({
-    mutationFn: async ({
-      teamId,
-      memberId,
-    }: {
-      teamId: string;
-      memberId: string;
-    }) => {
-      let removedMember: TeamMemberItem | undefined;
-
-      setLocalTeams((prev) =>
-        prev.map((t) => {
-          if (t.id === teamId) {
-            removedMember = t.members.find((m) => m.id === memberId);
-            const remainingMembers = t.members.filter((m) => m.id !== memberId);
-            const newCount = remainingMembers.length;
-            const newSizeStatus =
-              newCount >= t.maxTeamSize
-                ? 'FULL'
-                : newCount >= t.minTeamSize
-                ? 'COMPLETE'
-                : 'BELOW_MIN';
-
-            return {
-              ...t,
-              members: remainingMembers,
-              memberCount: newCount,
-              sizeStatus: newSizeStatus,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return t;
-        })
-      );
-
-      // Add back to unassigned if member existed
-      if (removedMember) {
-        const unassignedCandidate: UnassignedParticipantItem = {
-          id: `unassigned_${Date.now()}`,
-          userId: removedMember.userId,
-          name: removedMember.name,
-          username: removedMember.username,
-          email: removedMember.email,
-          college: removedMember.college || 'University',
-          branch: removedMember.branch || 'Engineering',
-          skills: removedMember.skills,
-          registeredAt: new Date().toISOString(),
-        };
-        setLocalUnassigned((prev) => [unassignedCandidate, ...prev]);
-      }
-
-      return { success: true };
-    },
+    mutationFn: (data: { teamId: string; memberId: string }) =>
+      apiClient.post(base + '/remove', data),
     onSuccess: () => {
       setRemovingMemberData(null);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-teams', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Mutation: Toggle Team Lock
   const toggleLockMutation = useMutation({
-    mutationFn: async (teamId: string) => {
-      setLocalTeams((prev) =>
-        prev.map((t) => {
-          if (t.id === teamId) {
-            const newStatus: TeamStatus = t.status === 'LOCKED' ? 'ACTIVE' : 'LOCKED';
-            return { ...t, status: newStatus, updatedAt: new Date().toISOString() };
-          }
-          return t;
-        })
-      );
-      return { success: true };
-    },
+    mutationFn: (teamId: string) => apiClient.post(base + '/lock', { teamId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hackathon-teams', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
   // Mutation: Dissolve / Disband Team
   const dissolveTeamMutation = useMutation({
-    mutationFn: async (teamId: string) => {
-      const targetTeam = localTeams.find((t) => t.id === teamId);
-      if (targetTeam) {
-        // Move all members to unassigned
-        const newUnassigned = targetTeam.members.map((m) => ({
-          id: `unassigned_${Date.now()}_${m.id}`,
-          userId: m.userId,
-          name: m.name,
-          username: m.username,
-          email: m.email,
-          college: m.college || 'University',
-          branch: m.branch || 'Engineering',
-          skills: m.skills,
-          registeredAt: new Date().toISOString(),
-        }));
-
-        setLocalUnassigned((prev) => [...newUnassigned, ...prev]);
-      }
-
-      setLocalTeams((prev) =>
-        prev.map((t) => (t.id === teamId ? { ...t, status: 'DISSOLVED' as TeamStatus } : t))
-      );
-
-      return { success: true };
-    },
+    mutationFn: (teamId: string) => apiClient.post(base + '/dissolve', { teamId }),
     onSuccess: () => {
       setDisbandingTeam(null);
       setSelectedTeamId(null);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-teams', hackathonId] });
+      queryClient.invalidateQueries({ queryKey: ['roster', hackathonId] });
     },
   });
 
@@ -513,7 +279,13 @@ export function useTeams({ hackathonId, initialFilters }: UseTeamsOptions) {
     // Query State
     isLoading,
     isError,
-    error,
+    error:
+      error ||
+      createTeamMutation.error ||
+      addMemberMutation.error ||
+      removeMemberMutation.error ||
+      toggleLockMutation.error ||
+      dissolveTeamMutation.error,
     refetch,
     totalPages,
   };

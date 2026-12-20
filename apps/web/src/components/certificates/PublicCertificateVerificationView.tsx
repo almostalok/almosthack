@@ -36,7 +36,7 @@ export const PublicCertificateVerificationView: React.FC<PublicCertificateVerifi
             href="/"
             className="text-xs font-mono text-[#028051] hover:underline font-bold"
           >
-            ← Back to AlmostHack
+            ← Back to Stride
           </Link>
         </div>
       </div>
@@ -68,7 +68,7 @@ export const PublicCertificateVerificationView: React.FC<PublicCertificateVerifi
             <span className="text-[11px] block opacity-90">
               {isRevoked
                 ? `Revoked on ${cert.revokedAt ? new Date(cert.revokedAt).toLocaleDateString('en-US') : 'Recent Date'}: ${cert.revocationReason || 'Invalidated by organizer.'}`
-                : 'Cryptographically validated against the AlmostHack decentralized registry.'}
+                : 'The certificate matches the issuance record in Stride.'}
             </span>
           </div>
         </div>

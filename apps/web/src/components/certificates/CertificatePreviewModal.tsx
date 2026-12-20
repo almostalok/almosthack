@@ -31,7 +31,6 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
   onOpenRegenerate,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   if (!isOpen || !certificate) return null;
 
@@ -41,26 +40,8 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = () => {
-    setIsDownloading(true);
-    setTimeout(() => {
-      setIsDownloading(false);
-      // Generate client-side text download file fallback
-      const element = document.createElement('a');
-      const file = new Blob(
-        [
-          `ALMOSTHACK VERIFIED CREDENTIAL\n\nTitle: ${certificate.title}\nRecipient: ${certificate.participantName}\nHackathon: ${certificate.hackathonName}\nVerification ID: ${certificate.verificationId}\nVerification URL: ${certificate.verificationUrl}\nSignature Hash: ${certificate.signatureHash}\nIssued: ${certificate.issuedAt || 'Pending'}\n`,
-        ],
-        { type: 'text/plain' }
-      );
-      element.href = URL.createObjectURL(file);
-      element.download = `${certificate.verificationId}-credential.txt`;
-      document.body.appendChild(element);
-      element.click();
-      document.body.removeChild(element);
-    }, 600);
-  };
-
+  const handleDownload = () =>
+    window.open(certificate.verificationUrl, '_blank', 'noopener,noreferrer');
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131413]/60 backdrop-blur-xs text-left animate-in fade-in duration-150 overflow-y-auto"
@@ -76,7 +57,10 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="cert-preview-title" className="text-sm font-heading font-extrabold text-[#171914]">
+              <h3
+                id="cert-preview-title"
+                className="text-sm font-heading font-extrabold text-[#171914]"
+              >
                 Official Credential Preview
               </h3>
               <p className="text-[11px] font-mono text-[#6D7068]">
@@ -106,7 +90,14 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
               variant="secondary"
               size="sm"
               onClick={handleCopyLink}
-              leftIcon={copied ? <Check className="w-3.5 h-3.5 text-[#028051]" /> : <Copy className="w-3.5 h-3.5" />}
+              disabled={!certificate.verificationUrl}
+              leftIcon={
+                copied ? (
+                  <Check className="w-3.5 h-3.5 text-[#028051]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )
+              }
               className="text-xs font-mono h-8"
             >
               {copied ? 'Link Copied' : 'Copy Verification Link'}
@@ -116,11 +107,11 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
               variant="primary"
               size="sm"
               onClick={handleDownload}
-              isLoading={isDownloading}
+              disabled={certificate.status !== 'ISSUED'}
               leftIcon={<Download className="w-3.5 h-3.5" />}
               className="text-xs font-mono h-8 bg-[#028051] hover:bg-[#355C45]"
             >
-              Download Credential
+              Print or save PDF
             </Button>
           </div>
 
@@ -139,19 +130,20 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
               </button>
             )}
 
-            {(certificate.status === 'FAILED' || certificate.status === 'REVOKED') && onOpenRegenerate && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenRegenerate(certificate);
-                }}
-                className="text-xs text-[#028051] hover:underline cursor-pointer flex items-center gap-1"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-                <span>Regenerate</span>
-              </button>
-            )}
+            {(certificate.status === 'FAILED' || certificate.status === 'REVOKED') &&
+              onOpenRegenerate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenRegenerate(certificate);
+                  }}
+                  className="text-xs text-[#028051] hover:underline cursor-pointer flex items-center gap-1"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Regenerate</span>
+                </button>
+              )}
 
             <Button
               variant="secondary"

@@ -5,14 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { Button, Breadcrumbs } from '@almosthack/ui';
-import {
-  Users2,
-  ArrowLeft,
-  RotateCw,
-  Sliders,
-  UserX,
-  Plus,
-} from 'lucide-react';
+import { Users2, ArrowLeft, RotateCw, Sliders, UserX, Plus } from 'lucide-react';
 import { useTeams } from './use-teams';
 import { TeamSummaryMetrics } from './TeamSummaryMetrics';
 import { TeamToolbar } from './TeamToolbar';
@@ -29,9 +22,7 @@ export interface TeamsManagementViewProps {
   hackathonId: string;
 }
 
-export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({
-  hackathonId,
-}) => {
+export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({ hackathonId }) => {
   const router = useRouter();
 
   // Fetch hackathon identity
@@ -91,6 +82,7 @@ export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({
     isLoading,
     refetch,
     totalPages,
+    error: operationError,
   } = useTeams({ hackathonId });
 
   const breadcrumbs = [
@@ -105,6 +97,7 @@ export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({
       role="region"
       aria-label="Teams Workspace"
     >
+      {operationError && <p role="alert">{operationError.message}</p>}
       {/* Top Header & Breadcrumbs */}
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
@@ -244,10 +237,7 @@ export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({
         member={removingMemberData?.member || null}
         onConfirm={() => {
           if (removingMemberData) {
-            removeMemberFromTeam(
-              removingMemberData.team.id,
-              removingMemberData.member.id
-            );
+            removeMemberFromTeam(removingMemberData.team.id, removingMemberData.member.id);
           }
         }}
         isRemoving={isRemovingMember}

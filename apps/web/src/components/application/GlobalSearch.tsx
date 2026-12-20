@@ -16,6 +16,7 @@ import {
   CornerDownLeft,
   X,
 } from 'lucide-react';
+import { useEvents, eventHref } from '../../hooks/use-shell-state';
 import { cn } from '@almosthack/utils';
 
 export interface GlobalSearchProps {
@@ -36,30 +37,64 @@ interface SearchItem {
 
 const SEARCH_DATABASE: SearchItem[] = [
   // Pages
-  { id: 'p-overview', category: 'Pages', title: 'Platform Overview', description: 'Command center telemetry & summary', href: '/overview', icon: Terminal },
-  { id: 'p-hackathons', category: 'Pages', title: 'Hackathons Directory', description: 'Manage active, draft and past hackathons', href: '/hackathons', icon: Trophy, badge: 'LIVE' },
-  { id: 'p-judging', category: 'Pages', title: 'Judge Calibration & Scoring', description: 'Double-blind evaluations and rubrics', href: '/judging', icon: Gavel },
-  { id: 'p-audit', category: 'Pages', title: 'Immutable Audit Logs', description: 'Cryptographic ledger and event history', href: '/audit-logs', icon: ShieldCheck },
-  { id: 'p-organizations', category: 'Pages', title: 'Organizations', description: 'Manage enterprise orgs & workspaces', href: '/organizations', icon: Users },
-  { id: 'p-settings', category: 'Pages', title: 'System Settings', description: 'Account, notifications and API keys', href: '/settings', icon: Settings },
-
-  // Hackathons
-  { id: 'h-htf', category: 'Hackathons', title: 'Hack The Future 2026', description: 'Active • 847 builders • 4 tracks', href: '/hackathons/htf-2026', icon: Trophy, badge: '● LIVE' },
-  { id: 'h-eth', category: 'Hackathons', title: "EthGlobal Transparency Sprint '26", description: 'Active • $150,000 prize pool', href: '/hackathons', icon: Trophy },
-  { id: 'h-vercel', category: 'Hackathons', title: 'Vercel AI Infrastructure Hack', description: 'Judging • 940 participants', href: '/hackathons', icon: Trophy },
-
-  // Teams & Builders
-  { id: 't-qq', category: 'Teams & Builders', title: 'QuantumQuest (Team)', description: 'AI Track • 3 members • Verified Repo', href: '/overview', icon: Users },
-  { id: 't-zt', category: 'Teams & Builders', title: 'ZeroTrust Security (Team)', description: 'Security Track • 4 members', href: '/overview', icon: Users },
-  { id: 'b-sarah', category: 'Teams & Builders', title: 'Dr. Sarah Lin (Judge)', description: 'AI & Neural Systems • 12/12 reviews completed', href: '/judging', icon: Users },
-
-  // Submissions
-  { id: 's-8492', category: 'Submissions', title: 'Sub-8492: QuantumQuest Protocol', description: 'Score: 85.3/100 • 42 commits audited', href: '/overview', icon: FileCode2, badge: '85.3' },
-  { id: 's-1042', category: 'Submissions', title: 'Sub-1042: Neural Health Assistant', description: 'Score: 91.8/100 • Health Track', href: '/overview', icon: FileCode2, badge: '91.8' },
+  {
+    id: 'p-overview',
+    category: 'Pages',
+    title: 'Platform Overview',
+    description: 'Command center telemetry & summary',
+    href: '/overview',
+    icon: Terminal,
+  },
+  {
+    id: 'p-hackathons',
+    category: 'Pages',
+    title: 'Hackathons Directory',
+    description: 'Manage active, draft and past hackathons',
+    href: '/hackathons',
+    icon: Trophy,
+  },
+  {
+    id: 'p-judging',
+    category: 'Pages',
+    title: 'Judge Calibration & Scoring',
+    description: 'Double-blind evaluations and rubrics',
+    href: '/judging',
+    icon: Gavel,
+  },
+  {
+    id: 'p-audit',
+    category: 'Pages',
+    title: 'Immutable Audit Logs',
+    description: 'Cryptographic ledger and event history',
+    href: '/hackathons',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'p-organizations',
+    category: 'Pages',
+    title: 'Organizations',
+    description: 'Manage enterprise orgs & workspaces',
+    href: '/organizations',
+    icon: Users,
+  },
+  {
+    id: 'p-settings',
+    category: 'Pages',
+    title: 'System Settings',
+    description: 'Account, notifications and API keys',
+    href: '/settings',
+    icon: Settings,
+  },
 
   // Quick Actions
-  { id: 'qa-create-hackathon', category: 'Quick Actions', title: 'Create New Hackathon', description: 'Launch a new hackathon workspace', href: '/hackathons', icon: Plus },
-  { id: 'qa-api-keys', category: 'Quick Actions', title: 'Manage API Keys & Webhooks', description: 'Configure developer access', href: '/settings', icon: Terminal },
+  {
+    id: 'qa-create-hackathon',
+    category: 'Quick Actions',
+    title: 'Create New Hackathon',
+    description: 'Launch a new hackathon workspace',
+    href: '/hackathons/new',
+    icon: Plus,
+  },
 ];
 
 export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) => {
@@ -68,14 +103,28 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const filteredItems = query.trim() === ''
-    ? SEARCH_DATABASE
-    : SEARCH_DATABASE.filter(
-        (item) =>
-          item.title.toLowerCase().includes(query.toLowerCase()) ||
-          (item.description && item.description.toLowerCase().includes(query.toLowerCase())) ||
-          item.category.toLowerCase().includes(query.toLowerCase())
-      );
+  const { data: events = [] } = useEvents();
+  const sources: SearchItem[] = [
+    ...SEARCH_DATABASE,
+    ...events.map((e) => ({
+      id: e.role + e.id,
+      category: 'Hackathons' as const,
+      title: e.name,
+      description: e.role,
+      href: eventHref(e),
+      icon: Trophy,
+      badge: e.status,
+    })),
+  ];
+  const filteredItems =
+    query.trim() === ''
+      ? sources
+      : sources.filter(
+          (item) =>
+            item.title.toLowerCase().includes(query.toLowerCase()) ||
+            (item.description && item.description.toLowerCase().includes(query.toLowerCase())) ||
+            item.category.toLowerCase().includes(query.toLowerCase())
+        );
 
   // Group items by category
   const categories = Array.from(new Set(filteredItems.map((item) => item.category)));
@@ -100,7 +149,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
       setSelectedIndex((prev) => (prev + 1) % Math.max(1, filteredItems.length));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + filteredItems.length) % Math.max(1, filteredItems.length));
+      setSelectedIndex(
+        (prev) => (prev - 1 + filteredItems.length) % Math.max(1, filteredItems.length)
+      );
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const selected = filteredItems[selectedIndex];
@@ -144,7 +195,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search hackathons, participants, submissions, audit logs... (Type to filter)"
+            placeholder="Search hackathons and pages… (Type to filter)"
             className="w-full bg-transparent text-sm font-body text-[#171914] placeholder-[#9A9C94] focus:outline-none"
           />
           {query && (
@@ -226,9 +277,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
                               {item.badge}
                             </span>
                           )}
-                          {isSelected && (
-                            <CornerDownLeft className="w-3.5 h-3.5 text-[#028051]" />
-                          )}
+                          {isSelected && <CornerDownLeft className="w-3.5 h-3.5 text-[#028051]" />}
                         </div>
                       </button>
                     );
@@ -244,10 +293,12 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <kbd className="bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded">↑</kbd>
-              <kbd className="bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded">↓</kbd> to navigate
+              <kbd className="bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded">↓</kbd> to
+              navigate
             </span>
             <span className="flex items-center gap-1.5">
-              <kbd className="bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded">↵</kbd> to select
+              <kbd className="bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded">↵</kbd> to
+              select
             </span>
           </div>
           <span>Navigation & Actions</span>

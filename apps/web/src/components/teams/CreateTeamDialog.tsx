@@ -32,6 +32,7 @@ export const CreateTeamDialog: React.FC<CreateTeamDialogProps> = ({
       setError('Team name is required.');
       return;
     }
+    if (!captainName.trim()) return setError('Enter a registered captain.');
     onCreate(teamName.trim(), trackId || undefined, captainName.trim() || undefined);
     setTeamName('');
     setCaptainName('');
@@ -52,7 +53,10 @@ export const CreateTeamDialog: React.FC<CreateTeamDialogProps> = ({
               <Users2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="create-team-title" className="text-sm font-heading font-extrabold text-[#171914]">
+              <h3
+                id="create-team-title"
+                className="text-sm font-heading font-extrabold text-[#171914]"
+              >
                 Create New Team Squad
               </h3>
               <p className="text-xs text-[#6D7068] font-body">
@@ -112,7 +116,7 @@ export const CreateTeamDialog: React.FC<CreateTeamDialogProps> = ({
 
           <div>
             <label className="block text-[10px] font-mono font-bold uppercase text-[#171914] mb-1">
-              Team Captain / Initial Lead Name
+              Registered captain name or email
             </label>
             <Input
               value={captainName}

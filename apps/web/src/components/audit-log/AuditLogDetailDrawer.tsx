@@ -199,7 +199,7 @@ export const AuditLogDetailDrawer: React.FC<AuditLogDetailDrawerProps> = ({
               <Terminal className="w-3.5 h-3.5 text-[#171914]" />
               User Agent:
             </span>
-            <span className="font-bold text-[#171914] truncate max-w-xs">{log.userAgent || 'AlmostHack-Client/1.0'}</span>
+            <span className="font-bold text-[#171914] truncate max-w-xs">{log.userAgent || 'Stride-Client/1.0'}</span>
           </div>
 
           <div className="flex items-center justify-between border-t border-[#DCDDD3]/70 pt-1.5">

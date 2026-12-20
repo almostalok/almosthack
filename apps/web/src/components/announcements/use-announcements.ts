@@ -13,7 +13,6 @@ import {
   UpdateAnnouncementDto,
   ScheduleAnnouncementDto,
 } from './announcements-types';
-import { MOCK_ANNOUNCEMENTS } from './announcements-mock-data';
 import { HackathonTrackEntity } from '@almosthack/types';
 
 export interface UseAnnouncementsOptions {
@@ -21,10 +20,7 @@ export interface UseAnnouncementsOptions {
   initialFilters?: Partial<AnnouncementFilterState>;
 }
 
-export function useAnnouncements({
-  hackathonId,
-  initialFilters,
-}: UseAnnouncementsOptions) {
+export function useAnnouncements({ hackathonId, initialFilters }: UseAnnouncementsOptions) {
   const queryClient = useQueryClient();
 
   const [filters, setFilters] = useState<AnnouncementFilterState>({
@@ -35,8 +31,7 @@ export function useAnnouncements({
   });
 
   // Selected item states
-  const [selectedAnnouncement, setSelectedAnnouncement] =
-    useState<AnnouncementEntity | null>(null);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementEntity | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
@@ -46,18 +41,7 @@ export function useAnnouncements({
   // Fetch Tracks
   const { data: tracks = [] } = useQuery<HackathonTrackEntity[]>({
     queryKey: ['hackathon-tracks', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonTracks(hackathonId);
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [
-          { id: 'trk_systems', name: 'Open Innovation / Systems' } as any,
-          { id: 'trk_ai', name: 'AI Safety & Intelligent Workflows' } as any,
-          { id: 'trk_fintech', name: 'DeFi & Programmable Payments' } as any,
-        ];
-      }
-    },
+    queryFn: () => apiClient.getHackathonTracks(hackathonId),
     enabled: Boolean(hackathonId),
   });
 
@@ -69,17 +53,7 @@ export function useAnnouncements({
     refetch,
   } = useQuery<AnnouncementEntity[]>({
     queryKey: ['hackathon-announcements', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getAnnouncements(hackathonId);
-        if (Array.isArray(res) && res.length > 0) {
-          return res;
-        }
-        return MOCK_ANNOUNCEMENTS;
-      } catch {
-        return MOCK_ANNOUNCEMENTS;
-      }
-    },
+    queryFn: () => apiClient.getAnnouncements(hackathonId),
     enabled: Boolean(hackathonId),
   });
 
@@ -112,15 +86,9 @@ export function useAnnouncements({
 
   // Metrics
   const metrics: AnnouncementMetrics = useMemo(() => {
-    const published = announcements.filter(
-      (a) => a.status === AnnouncementStatus.PUBLISHED
-    ).length;
-    const scheduled = announcements.filter(
-      (a) => a.status === AnnouncementStatus.SCHEDULED
-    ).length;
-    const drafts = announcements.filter(
-      (a) => a.status === AnnouncementStatus.DRAFT
-    ).length;
+    const published = announcements.filter((a) => a.status === AnnouncementStatus.PUBLISHED).length;
+    const scheduled = announcements.filter((a) => a.status === AnnouncementStatus.SCHEDULED).length;
+    const drafts = announcements.filter((a) => a.status === AnnouncementStatus.DRAFT).length;
 
     return {
       total: announcements.length,
@@ -207,12 +175,9 @@ export function useAnnouncements({
     },
   });
 
-  const updateFilters = useCallback(
-    (updates: Partial<AnnouncementFilterState>) => {
-      setFilters((prev) => ({ ...prev, ...updates }));
-    },
-    []
-  );
+  const updateFilters = useCallback((updates: Partial<AnnouncementFilterState>) => {
+    setFilters((prev) => ({ ...prev, ...updates }));
+  }, []);
 
   const resetFilters = useCallback(() => {
     setFilters({

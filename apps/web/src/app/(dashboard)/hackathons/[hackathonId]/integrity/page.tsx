@@ -258,7 +258,7 @@ export default function HackathonIntegrityPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-border">
+      <div className="flex flex-wrap border-b border-border">
         <button
           onClick={() => setActiveTab('findings')}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
@@ -285,7 +285,7 @@ export default function HackathonIntegrityPage() {
       {activeTab === 'findings' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['ALL', 'OPEN', 'UNDER_REVIEW', 'CONFIRMED', 'DISMISSED'].map((st) => (
                 <Button
                   key={st}

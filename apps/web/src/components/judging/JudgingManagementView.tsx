@@ -32,30 +32,18 @@ export interface JudgingManagementViewProps {
   hackathonId: string;
 }
 
-export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({
-  hackathonId,
-}) => {
+export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({ hackathonId }) => {
   const router = useRouter();
 
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
     queryKey: ['hackathon', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathon(hackathonId);
-      } catch {
-        return {
-          id: hackathonId,
-          name: 'Hack The Future 2026',
-          slug: 'hack-the-future-2026',
-          status: 'PUBLISHED',
-        };
-      }
-    },
+    queryFn: () => apiClient.getHackathon(hackathonId),
   });
-
   const {
     lifecycleState,
+    addJudge,
+    error,
     criteria,
     judges,
     allJudges,
@@ -94,7 +82,26 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({
       role="region"
       aria-label="Judging Operations Workspace"
     >
-      {/* Header & Breadcrumbs */}
+      {error && <p role="alert">{error.message}</p>}
+      <form
+        className="flex flex-wrap gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          addJudge(String(new FormData(e.currentTarget).get('email')));
+        }}
+      >
+        <input
+          name="email"
+          aria-label="Judge email"
+          placeholder="Existing account email"
+          required
+          type="email"
+          className="p-2 rounded"
+        />
+        <button type="submit" className="bg-[#355C45] text-white rounded px-3">
+          Add event judge
+        </button>
+      </form>
       <div className="space-y-3 pb-3 border-b border-[#DCDDD3]">
         <Breadcrumbs items={breadcrumbs} className="text-xs" />
 
@@ -109,7 +116,8 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Monitor reviewer workloads, track evaluation progress, audit scoring rubrics, and calibrate judging fairness.
+              Monitor reviewer workloads, track evaluation progress, audit scoring rubrics, and
+              calibrate judging fairness.
             </p>
           </div>
 
@@ -172,9 +180,7 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({
                   Active Scoring Rubric ({criteria.length} Criteria)
                 </h3>
               </div>
-              <span className="text-xs font-mono text-[#028051] font-bold">
-                100% Total Weight
-              </span>
+              <span className="text-xs font-mono text-[#028051] font-bold">100% Total Weight</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -197,7 +203,9 @@ export const JudgingManagementView: React.FC<JudgingManagementViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#DCDDD3]/70 font-mono text-[11px]">
-                    <span className="text-[#6D7068]">Max: <strong>{c.maxScore} pts</strong></span>
+                    <span className="text-[#6D7068]">
+                      Max: <strong>{c.maxScore} pts</strong>
+                    </span>
                     <span className="font-bold text-[#028051] bg-[#E2EBDD] px-2 py-0.5 rounded">
                       {Math.round(c.weight * 100)}% Weight
                     </span>

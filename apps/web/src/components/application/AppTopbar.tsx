@@ -6,6 +6,7 @@ import { cn } from '@almosthack/utils';
 import { RoleName } from '@almosthack/types';
 import { WorkspaceItem } from '../../hooks/use-shell-state';
 import { NotificationCenter } from './NotificationCenter';
+import { useAuth } from '../../providers/auth-provider';
 import { UserMenu } from './UserMenu';
 
 export interface AppTopbarProps {
@@ -29,6 +30,7 @@ export const AppTopbar: React.FC<AppTopbarProps> = ({
   activeWorkspace,
   className,
 }) => {
+  const { user } = useAuth();
   return (
     <header
       className={cn(
@@ -71,13 +73,13 @@ export const AppTopbar: React.FC<AppTopbarProps> = ({
             {activeWorkspace.name}
           </span>
           <span className="text-[10px] font-mono text-[#028051] bg-[#E2EBDD] px-2 py-0.5 rounded-[4px] border border-[#B8CEB0] font-bold">
-            {activeWorkspace.status}
+            {activeWorkspace.id ? activeWorkspace.status : activeRole}
           </span>
         </div>
       </div>
 
       {/* Center: Global Search Trigger Button */}
-      <div className="flex-1 max-w-md mx-1 sm:mx-4 min-w-0">
+      <div className="flex-1 max-w-xs mx-1 sm:mx-4 min-w-0">
         <button
           type="button"
           onClick={onOpenSearch}
@@ -86,7 +88,9 @@ export const AppTopbar: React.FC<AppTopbarProps> = ({
         >
           <div className="flex items-center gap-2 min-w-0 truncate">
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A9C94] group-hover:text-[#171914] shrink-0" />
-            <span className="truncate hidden sm:inline">Search hackathons, teams, rubrics, audit...</span>
+            <span className="truncate hidden sm:inline">
+              Search workspace
+            </span>
             <span className="truncate sm:hidden">Search...</span>
           </div>
           <kbd className="hidden sm:inline-flex text-[10px] font-mono bg-[#FFFDF8] border border-[#DCDDD3] px-1.5 py-0.5 rounded-[4px] text-[#6D7068] shrink-0">
@@ -97,14 +101,21 @@ export const AppTopbar: React.FC<AppTopbarProps> = ({
 
       {/* Right Tools: Notifications, Help, User Menu */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {user?.email.endsWith('@almosthack.test') &&
+          typeof window !== 'undefined' &&
+          window.location.host === 'localhost:3000' && (
+            <a
+              href="/local-demo"
+              className="whitespace-nowrap rounded-lg st-switch-account px-3 py-2 text-xs font-semibold text-white"
+            >
+              Switch account
+            </a>
+          )}
         {/* Notification Center */}
         <NotificationCenter />
 
         {/* User Account Menu */}
-        <UserMenu
-          activeRole={activeRole}
-          onSwitchRole={onSwitchRole}
-        />
+        <UserMenu activeRole={activeRole} onSwitchRole={onSwitchRole} />
       </div>
     </header>
   );

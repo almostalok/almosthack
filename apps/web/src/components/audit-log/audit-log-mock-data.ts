@@ -39,7 +39,7 @@ export const KNOWN_ACTORS: AuditLogActor[] = [
   },
   {
     id: 'sys_automation',
-    name: 'AlmostHack Integrity Engine',
+    name: 'Stride Integrity Engine',
     email: 'system.engine@almosthack.io',
     role: 'Automated Service',
     avatarUrl: '',
@@ -232,7 +232,7 @@ export const MOCK_AUDIT_LOGS: AuditLogItem[] = [
       result: 'CLEAN',
     },
     ipAddress: '10.0.4.12',
-    userAgent: 'AlmostHack-IntegrityEngine/1.0.0',
+    userAgent: 'Stride-IntegrityEngine/1.0.0',
     checksum: '0x1d3c5b7a9f2e4d6c8b0a7f9e1c3b5a7f9e2d4c6a',
     createdAt: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
   },

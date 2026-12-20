@@ -9,25 +9,41 @@ import {
   CertificateFilterState,
   CertificateType,
 } from './certificates-types';
-import {
-  MOCK_CERTIFICATES,
-  MOCK_CERTIFICATE_SUMMARY,
-} from './certificates-mock-data';
-
 export interface UseCertificatesOptions {
   hackathonId: string;
   initialFilters?: Partial<CertificateFilterState>;
 }
 
-export function useCertificates({
-  hackathonId,
-  initialFilters,
-}: UseCertificatesOptions) {
+export function useCertificates({ hackathonId, initialFilters }: UseCertificatesOptions) {
   const queryClient = useQueryClient();
 
-  const [certificates, setCertificates] = useState<CertificateItem[]>(MOCK_CERTIFICATES);
-  const [summary, setSummary] = useState<CertificateSummaryMetrics>(MOCK_CERTIFICATE_SUMMARY);
-
+  const path = '/hackathons/' + hackathonId + '/certificates';
+  const queryKey = ['hackathon-certificates', hackathonId];
+  const { data: certificates = [], error: readError } = useQuery({
+    queryKey,
+    queryFn: async () =>
+      (await apiClient.get<CertificateItem[]>(path)).map((c) => ({
+        ...c,
+        verificationUrl: c.verificationId ? location.origin + '/verify/' + c.verificationId : '',
+      })),
+  });
+  const count = (s: string) => certificates.filter((c) => c.status === s).length;
+  const summary: CertificateSummaryMetrics = {
+    totalEligible: certificates.length,
+    totalIssued: count('ISSUED'),
+    totalPending: count('PENDING'),
+    totalRevoked: count('REVOKED'),
+    totalFailed: 0,
+    totalGenerating: 0,
+  };
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey });
+    queryClient.invalidateQueries({ queryKey: ['my-certificates'] });
+    setSelectedCertificate(null);
+    setIsRevokeOpen(false);
+    setIsRegenerateOpen(false);
+    setIsBulkIssueOpen(false);
+  };
   const [filters, setFilters] = useState<CertificateFilterState>({
     search: initialFilters?.search || '',
     status: initialFilters?.status || 'ALL',
@@ -91,87 +107,20 @@ export function useCertificates({
     });
   }, []);
 
-  // Mutation: Bulk Issue Certificates
   const bulkIssueMutation = useMutation({
-    mutationFn: async (type: CertificateType | 'ALL') => {
-      // Simulate API call
-      setCertificates((prev) =>
-        prev.map((c) =>
-          c.status === 'PENDING'
-            ? {
-                ...c,
-                status: 'ISSUED',
-                issuedAt: new Date().toISOString(),
-                signatureHash: `0x${Math.random().toString(16).substring(2, 10)}${Math.random().toString(16).substring(2, 10)}`,
-              }
-            : c
-        )
-      );
-      setSummary((prev) => ({
-        ...prev,
-        totalIssued: prev.totalEligible - prev.totalFailed - prev.totalRevoked,
-        totalPending: 0,
-        totalGenerating: 0,
-      }));
-      return { success: true };
-    },
-    onSuccess: () => {
-      setIsBulkIssueOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-certificates', hackathonId] });
-    },
+    mutationFn: (type: string) => apiClient.post(path + '/issue', { type }),
+    onSuccess: refresh,
   });
-
-  // Mutation: Revoke Certificate
   const revokeMutation = useMutation({
-    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
-      setCertificates((prev) =>
-        prev.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: 'REVOKED',
-                revokedAt: new Date().toISOString(),
-                revocationReason: reason,
-              }
-            : c
-        )
-      );
-      setSummary((prev) => ({
-        ...prev,
-        totalIssued: Math.max(0, prev.totalIssued - 1),
-        totalRevoked: prev.totalRevoked + 1,
-      }));
-      return { success: true };
-    },
-    onSuccess: () => {
-      setIsRevokeOpen(false);
-      setSelectedCertificate(null);
-    },
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiClient.post(path + '/' + id + '/revoke', { reason }),
+    onSuccess: refresh,
   });
-
-  // Mutation: Regenerate Certificate
   const regenerateMutation = useMutation({
-    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
-      setCertificates((prev) =>
-        prev.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: 'ISSUED',
-                issuedAt: new Date().toISOString(),
-                signatureHash: `0x${Math.random().toString(16).substring(2, 10)}${Math.random().toString(16).substring(2, 10)}`,
-              }
-            : c
-        )
-      );
-      return { success: true };
-    },
-    onSuccess: () => {
-      setIsRegenerateOpen(false);
-      setSelectedCertificate(null);
-    },
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      apiClient.post(path + '/' + id + '/regenerate', { reason }),
+    onSuccess: refresh,
   });
-
   // Export CSV
   const exportCsv = useCallback(() => {
     const headers = [
@@ -205,6 +154,7 @@ export function useCertificates({
   }, [filteredCertificates, hackathonId]);
 
   return {
+    error: readError || bulkIssueMutation.error || revokeMutation.error || regenerateMutation.error,
     certificates: filteredCertificates,
     allCertificates: certificates,
     summary,
@@ -223,11 +173,9 @@ export function useCertificates({
     isPreviewOpen,
     setIsPreviewOpen,
     // Actions
-    bulkIssueCertificates: (type: CertificateType | 'ALL') =>
-      bulkIssueMutation.mutate(type),
+    bulkIssueCertificates: (type: CertificateType | 'ALL') => bulkIssueMutation.mutate(type),
     isBulkIssuing: bulkIssueMutation.isPending,
-    revokeCertificate: (id: string, reason: string) =>
-      revokeMutation.mutate({ id, reason }),
+    revokeCertificate: (id: string, reason: string) => revokeMutation.mutate({ id, reason }),
     isRevoking: revokeMutation.isPending,
     regenerateCertificate: (id: string, reason?: string) =>
       regenerateMutation.mutate({ id, reason }),

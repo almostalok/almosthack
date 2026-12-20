@@ -68,14 +68,32 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
 
   const getStatusBadge = (status: WorkspaceItem['status']) => {
     switch (status) {
+      case 'PUBLISHED':
+        return <span className="text-xs">Published</span>;
       case 'LIVE':
-        return <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#028051]"><span className="w-1.5 h-1.5 rounded-full bg-[#028051] animate-pulse" /> LIVE</span>;
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#028051]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#028051] animate-pulse" /> LIVE
+          </span>
+        );
       case 'DRAFT':
-        return <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#785A12]"><span className="w-1.5 h-1.5 rounded-full bg-[#785A12]" /> DRAFT</span>;
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#785A12]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#785A12]" /> DRAFT
+          </span>
+        );
       case 'JUDGING':
-        return <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#453860]"><span className="w-1.5 h-1.5 rounded-full bg-[#453860]" /> JUDGING</span>;
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#453860]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#453860]" /> JUDGING
+          </span>
+        );
       default:
-        return <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#6D7068]"><span className="w-1.5 h-1.5 rounded-full bg-[#9A9C94]" /> DONE</span>;
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#6D7068]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#9A9C94]" /> DONE
+          </span>
+        );
     }
   };
 
@@ -100,7 +118,9 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           'w-full flex items-center gap-2.5 rounded-[10px] border transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#028051]',
-          isCollapsed ? 'p-2 justify-center bg-[#F7F4EA] border-[#DCDDD3] hover:border-[#355C45]/50' : 'p-2.5 bg-[#FFFDF8] border-[#DCDDD3] hover:border-[#355C45]/50 shadow-2xs'
+          isCollapsed
+            ? 'p-2 justify-center bg-[#F7F4EA] border-[#DCDDD3] hover:border-[#355C45]/50'
+            : 'p-2.5 bg-[#FFFDF8] border-[#DCDDD3] hover:border-[#355C45]/50 shadow-2xs'
         )}
         title={isCollapsed ? `${activeWorkspace.name} (${activeWorkspace.status})` : undefined}
       >
@@ -115,7 +135,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
               {activeWorkspace.name}
             </span>
             <div className="flex items-center gap-2 mt-0.5">
-              {getStatusBadge(activeWorkspace.status)}
+              {activeWorkspace.id && getStatusBadge(activeWorkspace.status)}
               {activeWorkspace.participantCount && (
                 <span className="text-[10px] font-mono text-[#6D7068]">
                   • {activeWorkspace.participantCount} builders
@@ -125,9 +145,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
           </div>
         )}
 
-        {!isCollapsed && (
-          <ChevronsUpDown className="w-4 h-4 text-[#9A9C94] shrink-0 ml-auto" />
-        )}
+        {!isCollapsed && <ChevronsUpDown className="w-4 h-4 text-[#9A9C94] shrink-0 ml-auto" />}
       </button>
 
       {/* Dropdown Menu */}
@@ -168,7 +186,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
                 const isSelected = ws.id === activeWorkspace.id;
                 return (
                   <button
-                    key={ws.id}
+                    key={ws.role + ws.id}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
@@ -186,9 +204,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
                     <div
                       className={cn(
                         'w-6 h-6 rounded-[6px] flex items-center justify-center font-heading font-bold text-[10px] shrink-0',
-                        isSelected
-                          ? 'bg-[#274535] text-white'
-                          : 'bg-[#F0ECE1] text-[#6D7068]'
+                        isSelected ? 'bg-[#274535] text-white' : 'bg-[#F0ECE1] text-[#6D7068]'
                       )}
                     >
                       {getInitials(ws.name)}
@@ -203,9 +219,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
                       </div>
                     </div>
 
-                    {isSelected && (
-                      <Check className="w-4 h-4 text-[#028051] shrink-0" />
-                    )}
+                    {isSelected && <Check className="w-4 h-4 text-[#028051] shrink-0" />}
                   </button>
                 );
               })

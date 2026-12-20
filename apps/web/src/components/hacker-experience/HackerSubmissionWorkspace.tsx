@@ -20,6 +20,7 @@ import { SubmissionEntity } from '@almosthack/types';
 import { HackerSubmissionFormState } from './hacker-types';
 
 export interface HackerSubmissionWorkspaceProps {
+  tracks: { id: string; name: string }[];
   submission: SubmissionEntity | null;
   formState: HackerSubmissionFormState;
   onChangeForm: (updates: Partial<HackerSubmissionFormState>) => void;
@@ -39,6 +40,7 @@ export interface HackerSubmissionWorkspaceProps {
 }
 
 export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps> = ({
+  tracks,
   submission,
   formState,
   onChangeForm,
@@ -50,7 +52,7 @@ export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps>
   successMessage,
   actionError,
 }) => {
-  const isFinalized = submission?.status === 'SUBMITTED';
+  const isFinalized = ['SUBMITTED', 'FINALIZED', 'UNDER_REVIEW'].includes(submission?.status || '');
 
   return (
     <div className="space-y-6 text-left">
@@ -75,7 +77,8 @@ export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps>
             </span>
           </div>
           <p className="text-[11px] text-[#43463E] leading-relaxed">
-            Your project has been recorded to the evaluation queue. The judging panel is now reviewing your repository and live demo.
+            Your project has been recorded to the evaluation queue. The judging panel is now
+            reviewing your repository and live demo.
           </p>
         </div>
       )}
@@ -147,7 +150,7 @@ export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps>
           {/* Track Selector */}
           <div className="space-y-1.5 text-xs font-mono">
             <label htmlFor="sub-track" className="font-bold text-[#171914] block">
-              Target Track / Challenge *
+              Target track
             </label>
             <select
               id="sub-track"
@@ -156,11 +159,12 @@ export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps>
               onChange={(e) => onChangeForm({ trackId: e.target.value })}
               className="w-full px-3 py-2 bg-[#F7F4EA] border border-[#DCDDD3] rounded-[6px] text-xs font-mono text-[#171914] focus:outline-none focus:border-[#028051] disabled:opacity-60 cursor-pointer"
             >
-              <option value="">Select track...</option>
-              <option value="trk_core_infra">Core Infrastructure & Scalability</option>
-              <option value="trk_ai_safety">AI Safety & Formal Verification</option>
-              <option value="trk_privacy">Privacy & Cryptography</option>
-              <option value="trk_climate">Climate & Sustainability</option>
+              <option value="">{tracks.length ? 'Select track…' : 'Open track'}</option>
+              {tracks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -251,7 +255,7 @@ export const HackerSubmissionWorkspace: React.FC<HackerSubmissionWorkspaceProps>
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!checklist.isReadyToSubmit}
+                disabled={!checklist.isReadyToSubmit || isSavingDraft || isSubmitting}
                 onClick={onSubmitFinal}
                 isLoading={isSubmitting}
                 leftIcon={<Send className="w-3.5 h-3.5" />}

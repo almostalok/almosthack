@@ -1,76 +1,81 @@
 'use client';
-
-import React from 'react';
-import { Breadcrumbs, HackathonCard, Button, Input } from '@almosthack/ui';
-import { Search, Plus } from 'lucide-react';
-
+import { useState } from 'react';
+import Link from 'next/link';
+import { useEvents, eventHref } from '@/hooks/use-shell-state';
+import { JoinEvent } from '@/components/hacker-experience/HackerDashboardView';
+import { useRouter } from 'next/navigation';
 export default function HackathonsPage() {
+  const { data: events = [], isLoading, error } = useEvents();
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('');
+  const router = useRouter();
+  const filtered = events.filter(
+    (e) =>
+      (!filter || filter === e.status) && e.name.toLowerCase().includes(search.trim().toLowerCase())
+  );
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col gap-2">
-        <Breadcrumbs items={[{ label: 'Platform' }, { label: 'Hackathons' }]} />
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold font-heading text-zinc-100 tracking-tight">
-              Hackathon Operating Shell
-            </h1>
-            <p className="text-xs text-zinc-400 font-mono mt-0.5">
-              Auditable lifecycle management from registration to verifiable payout.
-            </p>
-          </div>
-          <Button variant="accent" size="sm" leftIcon={<Plus className="w-4 h-4" />}>
-            Create Hackathon
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-zinc-950/60 p-3 border border-zinc-800 rounded-lg">
-        <div className="w-full sm:w-80">
-          <Input placeholder="Filter by name, sponsor, or status..." leftIcon={<Search className="w-4 h-4 text-zinc-500" />} />
-        </div>
-        <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
-          <span>Filter:</span>
-          <button className="px-2.5 py-1 rounded bg-zinc-800 text-zinc-100 border border-zinc-700">All</button>
-          <button className="px-2.5 py-1 rounded hover:bg-zinc-900 text-zinc-400">Live</button>
-          <button className="px-2.5 py-1 rounded hover:bg-zinc-900 text-zinc-400">Judging</button>
-          <button className="px-2.5 py-1 rounded hover:bg-zinc-900 text-zinc-400">Ended</button>
-        </div>
-      </div>
-
-      {/* Hackathons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <HackathonCard
-          id="h1"
-          title="EthGlobal Transparency Sprint '26"
-          organization="Ethereum Foundation"
-          prizePool={150000}
-          participantsCount={1280}
-          status="live"
-          startDate="Jul 22"
-          endDate="Jul 25"
+      <header className="flex items-center gap-4 flex-wrap">
+        <h1 className="mr-auto text-2xl font-semibold">Hackathons</h1>
+        <Link href="/organizations" className="text-sm">
+          Organizations
+        </Link>
+        <Link
+          href="/hackathons/new"
+          className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm"
+        >
+          + Create hackathon
+        </Link>
+      </header>
+      <div className="flex flex-wrap gap-3 text-sm">
+        <input
+          value={search}
+          aria-label="Search hackathons"
+          placeholder="Search events…"
+          onChange={(e) => setSearch(e.target.value)}
+          className="px-4 py-2 rounded-lg bg-zinc-900 flex-1"
         />
-        <HackathonCard
-          id="h2"
-          title="Vercel AI Infrastructure Hack"
-          organization="Vercel Labs"
-          prizePool={85000}
-          participantsCount={940}
-          status="judging"
-          startDate="Jul 20"
-          endDate="Jul 23"
-        />
-        <HackathonCard
-          id="h3"
-          title="Stripe Payment Rails Hackathon"
-          organization="Stripe Devs"
-          prizePool={120000}
-          participantsCount={2100}
-          status="upcoming"
-          startDate="Aug 01"
-          endDate="Aug 05"
-        />
+        <select
+          aria-label="Event status"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="px-4 py-2 rounded-lg bg-zinc-900"
+        >
+          <option value="">All statuses</option>
+          {['DRAFT', 'PUBLISHED', 'LIVE', 'COMPLETED', 'ARCHIVED'].map((status) => (
+            <option key={status}>{status}</option>
+          ))}
+        </select>
       </div>
+      {isLoading ? (
+        'Loading events…'
+      ) : error ? (
+        <p role="alert">{error.message}</p>
+      ) : filtered.length === 0 ? (
+        <p className="text-sm text-zinc-400">
+          {events.length
+            ? 'No events match these filters.'
+            : 'No events yet. Register below or create an organization to host one.'}
+        </p>
+      ) : (
+        <div className="st-event-grid grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map((e) => (
+            <Link
+              key={e.role + e.id}
+              href={eventHref(e)}
+              className="st-ticket rounded-2xl bg-zinc-900 border border-zinc-800 p-6 hover:border-blue-500"
+            >
+              <div className="flex justify-between text-xs text-zinc-400">
+                <span>{e.role}</span>
+                <span className="text-blue-400">{e.status}</span>
+              </div>
+              <h2 className="text-lg font-semibold my-5">{e.name}</h2>
+              <span className="text-sm text-zinc-400">Open workspace →</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <JoinEvent onJoin={(id) => router.push('/hackathons/' + id + '/workspace')} />
     </div>
   );
 }

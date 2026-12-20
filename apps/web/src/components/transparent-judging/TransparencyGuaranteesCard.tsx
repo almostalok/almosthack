@@ -9,7 +9,7 @@ export const TransparencyGuaranteesCard: React.FC = () => {
       <div className="flex items-center gap-2 border-b border-[#DCDDD3] pb-2.5">
         <ShieldCheck className="w-4 h-4 text-[#028051]" />
         <h3 className="text-xs font-heading font-extrabold text-[#171914] uppercase tracking-wider">
-          AlmostHack Trust & Transparency Guarantees
+          Stride Trust & Transparency Guarantees
         </h3>
       </div>
 

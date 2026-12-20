@@ -11,13 +11,7 @@ import {
   JudgingFilterState,
   JudgingLifecycleState,
 } from './judging-types';
-import {
-  MOCK_CRITERIA,
-  MOCK_JUDGES,
-  MOCK_SUBMISSION_JUDGING,
-  MOCK_EVALUATIONS,
-  MOCK_JUDGING_METRICS,
-} from './judging-mock-data';
+
 import { JudgingCriterionEntity } from '@almosthack/types';
 
 export interface UseJudgingOptions {
@@ -28,14 +22,26 @@ export interface UseJudgingOptions {
 export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
   const queryClient = useQueryClient();
 
-  // Local state for interactive preview
-  const [lifecycleState, setLifecycleState] = useState<JudgingLifecycleState>('OPEN');
-  const [localJudges, setLocalJudges] = useState<JudgeItem[]>(MOCK_JUDGES);
-  const [localSubmissions, setLocalSubmissions] = useState<SubmissionJudgingItem[]>(
-    MOCK_SUBMISSION_JUDGING
-  );
-  const [localEvaluations, setLocalEvaluations] = useState<EvaluationItem[]>(MOCK_EVALUATIONS);
-
+  const base = '/hackathons/' + hackathonId + '/operations';
+  const key = ['judging-panel', hackathonId];
+  const {
+    data: panel,
+    isLoading: loadingPanel,
+    error: loadError,
+  } = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      apiClient.get<{
+        judges: JudgeItem[];
+        submissions: SubmissionJudgingItem[];
+        evaluations: EvaluationItem[];
+        state: JudgingLifecycleState;
+      }>(base + '/panel'),
+  });
+  const lifecycleState = panel?.state || 'NOT_STARTED',
+    localJudges = panel?.judges || [],
+    localSubmissions = panel?.submissions || [],
+    localEvaluations = panel?.evaluations || [];
   // Filters State
   const [filters, setFilters] = useState<JudgingFilterState>({
     tab: initialFilters?.tab || 'OVERVIEW',
@@ -57,22 +63,10 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
     null
   );
 
-  // Fetch Criteria
-  const { data: criteria = MOCK_CRITERIA, isLoading: isLoadingCriteria } = useQuery<
-    JudgingCriterionEntity[]
-  >({
+  const { data: criteria = [], isLoading: isLoadingCriteria } = useQuery({
     queryKey: ['judging-criteria', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getJudgingCriteria(hackathonId);
-        return Array.isArray(res) && res.length > 0 ? res : MOCK_CRITERIA;
-      } catch {
-        return MOCK_CRITERIA;
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryFn: () => apiClient.getJudgingCriteria<JudgingCriterionEntity[]>(hackathonId),
   });
-
   // Selected Judge for Drawer
   const selectedJudge = useMemo(() => {
     if (!selectedJudgeId) return null;
@@ -112,9 +106,7 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
         const matchesTitle = s.projectTitle.toLowerCase().includes(q);
         const matchesTeam = s.teamName.toLowerCase().includes(q);
         const matchesTrack = s.trackName?.toLowerCase().includes(q) || false;
-        const matchesJudge = s.assignedJudges.some((j) =>
-          j.judgeName.toLowerCase().includes(q)
-        );
+        const matchesJudge = s.assignedJudges.some((j) => j.judgeName.toLowerCase().includes(q));
         if (!matchesTitle && !matchesTeam && !matchesTrack && !matchesJudge) return false;
       }
 
@@ -155,9 +147,7 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
 
     const remainingEvaluations = Math.max(0, requiredEvaluations - completedEvaluations);
     const completionPercentage =
-      requiredEvaluations > 0
-        ? Math.round((completedEvaluations / requiredEvaluations) * 100)
-        : 0;
+      requiredEvaluations > 0 ? Math.round((completedEvaluations / requiredEvaluations) * 100) : 0;
 
     const totalJudges = localJudges.length;
     const calibratedJudges = localJudges.filter((j) => j.isCalibrated).length;
@@ -197,103 +187,69 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
     });
   }, []);
 
-  // Mutation: Assign Judge
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: key });
+    queryClient.invalidateQueries({ queryKey: ['judge-assignments'] });
+  };
+  const setJudge = async (submissionId: string, judgeUserId: string) =>
+    apiClient.assignJudge(submissionId, { submissionId, judgeUserId });
   const assignJudgeMutation = useMutation({
-    mutationFn: async ({
-      submissionId,
-      judgeUserId,
-    }: {
-      submissionId: string;
-      judgeUserId: string;
-    }) => {
-      try {
-        await apiClient.assignJudge(submissionId, { judgeUserId, submissionId });
-      } catch {
-        // Fallback local update
-      }
-
-      const judge = localJudges.find((j) => j.userId === judgeUserId || j.id === judgeUserId);
-      if (judge) {
-        setLocalSubmissions((prev) =>
-          prev.map((s) => {
-            if (s.submissionId === submissionId || s.id === submissionId) {
-              const alreadyAssigned = s.assignedJudges.some((aj) => aj.judgeId === judge.id);
-              if (alreadyAssigned) return s;
-
-              const updatedAssigned = [
-                ...s.assignedJudges,
-                { judgeId: judge.id, judgeName: judge.name, status: 'ASSIGNED' as const },
-              ];
-
-              return {
-                ...s,
-                assignedJudges: updatedAssigned,
-                status:
-                  s.completedEvaluations >= s.requiredEvaluations
-                    ? 'COMPLETE'
-                    : 'IN_PROGRESS',
-              };
-            }
-            return s;
-          })
-        );
-
-        setLocalJudges((prev) =>
-          prev.map((j) =>
-            j.id === judge.id
-              ? {
-                  ...j,
-                  assignedCount: j.assignedCount + 1,
-                  remainingCount: j.remainingCount + 1,
-                }
-              : j
-          )
-        );
-      }
-
-      return { success: true };
-    },
-    onSuccess: () => {
-      setIsAssignJudgesOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['judging-criteria', hackathonId] });
-    },
+    mutationFn: ({ submissionId, judgeUserId }: { submissionId: string; judgeUserId: string }) =>
+      setJudge(submissionId, judgeUserId),
+    onSuccess: () => setIsAssignJudgesOpen(false),
+    onSettled: refresh,
   });
-
-  // Mutation: Auto Distribute Assignments
   const autoAssignMutation = useMutation({
     mutationFn: async () => {
-      // Balanced distribution: ensure every submission has 2 distinct judges without conflicts
-      setLocalSubmissions((prev) =>
-        prev.map((s, idx) => {
-          const j1 = localJudges[idx % localJudges.length];
-          const j2 = localJudges[(idx + 1) % localJudges.length];
-
-          return {
-            ...s,
-            assignedJudges: [
-              { judgeId: j1.id, judgeName: j1.name, status: 'ASSIGNED' },
-              { judgeId: j2.id, judgeName: j2.name, status: 'ASSIGNED' },
-            ],
-            status: 'IN_PROGRESS',
-          };
-        })
-      );
-      return { success: true };
+      if (!localJudges.length) throw new Error('Add an event judge first.');
+      const load = new Map(localJudges.map((j) => [j.id, j.assignedCount]));
+      for (const p of localSubmissions) {
+        const need = p.requiredEvaluations - p.assignedJudges.length;
+        if (need < 1) continue;
+        const free = localJudges
+          .filter(
+            (j) =>
+              !j.conflicts.some((c) => c.submissionId === p.id) &&
+              !p.assignedJudges.some((a) => a.judgeId === j.id)
+          )
+          .sort((a, b) => load.get(a.id)! - load.get(b.id)!);
+        if (free.length < need)
+          throw new Error(
+            'Add another eligible judge for ' +
+              p.projectTitle +
+              '. Existing assignments were saved.'
+          );
+        for (const j of free.slice(0, need)) {
+          await setJudge(p.id, j.userId);
+          load.set(j.id, load.get(j.id)! + 1);
+        }
+      }
     },
+    onSuccess: () => setIsAssignJudgesOpen(false),
+    onSettled: refresh,
+  });
+  const stateMutation = useMutation({
+    mutationFn: (state: JudgingLifecycleState) => apiClient.post(base + '/judging', { state }),
     onSuccess: () => {
-      setIsAssignJudgesOpen(false);
+      setLifecycleTargetState(null);
+      refresh();
     },
   });
-
-  // Lifecycle state transition
-  const transitionLifecycle = useCallback((newState: JudgingLifecycleState) => {
-    setLifecycleState(newState);
-    setLifecycleTargetState(null);
-  }, []);
-
+  const add = useMutation({
+    mutationFn: (email: string) => apiClient.post(base + '/add-judge', { email }),
+    onSuccess: refresh,
+  });
+  const transitionLifecycle = (state: JudgingLifecycleState) => stateMutation.mutate(state);
   return {
     lifecycleState,
-    setLifecycleState,
+    setLifecycleState: transitionLifecycle,
+    addJudge: add.mutate,
+    error:
+      loadError ||
+      add.error ||
+      assignJudgeMutation.error ||
+      autoAssignMutation.error ||
+      stateMutation.error,
     criteria,
     judges: filteredJudges,
     allJudges: localJudges,
@@ -322,6 +278,6 @@ export function useJudging({ hackathonId, initialFilters }: UseJudgingOptions) {
     isAssigning: assignJudgeMutation.isPending,
     autoAssign: () => autoAssignMutation.mutate(),
     isAutoAssigning: autoAssignMutation.isPending,
-    isLoading: isLoadingCriteria,
+    isLoading: loadingPanel || isLoadingCriteria,
   };
 }

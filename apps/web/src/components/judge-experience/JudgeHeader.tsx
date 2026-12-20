@@ -13,7 +13,7 @@ export interface JudgeHeaderProps {
 
 export const JudgeHeader: React.FC<JudgeHeaderProps> = ({
   metrics,
-  hackathonName = 'Hack The Future 2026',
+  hackathonName = 'Assigned projects',
   onContinueNext,
 }) => {
   const remaining = metrics.totalAssigned - metrics.completed;

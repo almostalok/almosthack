@@ -3,12 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import {
-  SubmissionItem,
-  SubmissionMetrics,
-  SubmissionFilterState,
-} from './submissions-types';
-import { MOCK_SUBMISSIONS, MOCK_SUBMISSION_METRICS } from './submissions-mock-data';
+import { SubmissionItem, SubmissionMetrics, SubmissionFilterState } from './submissions-types';
 
 export interface UseSubmissionsOptions {
   hackathonId: string;
@@ -17,9 +12,6 @@ export interface UseSubmissionsOptions {
 
 export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOptions) {
   const queryClient = useQueryClient();
-
-  // Local state for interactive preview
-  const [localSubmissions, setLocalSubmissions] = useState<SubmissionItem[]>(MOCK_SUBMISSIONS);
 
   // Filters State
   const [filters, setFilters] = useState<SubmissionFilterState>({
@@ -38,35 +30,15 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
   // Dialogs State
   const [finalizingSubmission, setFinalizingSubmission] = useState<SubmissionItem | null>(null);
   const [withdrawingSubmission, setWithdrawingSubmission] = useState<SubmissionItem | null>(null);
-  const [integrityTargetSubmission, setIntegrityTargetSubmission] = useState<SubmissionItem | null>(null);
+  const [integrityTargetSubmission, setIntegrityTargetSubmission] = useState<SubmissionItem | null>(
+    null
+  );
 
-  // Fetch tracks
-  const { data: rawTracks = [] } = useQuery({
+  const { data: tracks = [] } = useQuery({
     queryKey: ['hackathon-tracks', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonTracks(hackathonId);
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryFn: () => apiClient.getHackathonTracks<{ id: string; name: string }[]>(hackathonId),
   });
 
-  const tracks = useMemo(() => {
-    return rawTracks.length > 0
-      ? rawTracks.map((t: any) => ({ id: t.id, name: t.name }))
-      : [
-          { id: 'trk_1', name: 'Open Innovation / Systems' },
-          { id: 'trk_2', name: 'AI Safety & Intelligent Workflows' },
-        ];
-  }, [rawTracks]);
-
-  // Fetch submissions
   const {
     data: serverSubmissions,
     isLoading,
@@ -76,62 +48,56 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
   } = useQuery({
     queryKey: ['hackathon-submissions', hackathonId],
     queryFn: async () => {
-      try {
-        // Query server endpoint if live
-        const res = await apiClient.getHackathonSubmissions(hackathonId);
-        if (Array.isArray(res) && res.length > 0) {
-          // Normalize server entity into SubmissionItem
-          return res.map((s: any) => ({
-            id: s.id,
-            hackathonId: s.hackathonId,
-            teamId: s.teamId,
-            teamName: s.team?.name || 'Unknown Team',
-            teamSlug: s.team?.slug || 'unknown-team',
-            teamMembers: s.team?.members || [],
-            title: s.title,
-            description: s.description || '',
-            trackId: s.trackId,
-            trackName: s.track?.name,
-            challengeId: s.challengeId,
-            challengeName: s.challenge?.name,
-            status: s.status,
-            repository: s.repository
-              ? {
-                  id: s.repository.id,
-                  fullName: s.repository.repositoryFullName,
-                  url: s.repository.repositoryUrl,
-                  defaultBranch: s.repository.defaultBranch || 'main',
-                  commitSha: s.commitSha || 'unknown',
-                  isVerified: Boolean(s.repository.isVerified ?? true),
-                }
-              : null,
-            demoUrl: s.demoUrl,
-            documentationUrl: s.documentationUrl,
-            videoUrl: s.videoUrl,
-            submittedAt: s.submittedAt,
-            isLate: false,
-            checks: {
-              descriptionComplete: Boolean(s.description),
-              repositoryConnected: Boolean(s.repository),
-              demoUrlProvided: Boolean(s.demoUrl),
-              onTimeSubmission: true,
-              integrityPassed: true,
-            },
-            integrityScore: 95,
-            integrityStatus: 'PASSED',
-            createdAt: s.createdAt,
-            updatedAt: s.updatedAt,
-          })) as SubmissionItem[];
-        }
-        return localSubmissions;
-      } catch {
-        return localSubmissions;
+      const res = await apiClient.getHackathonSubmissions(hackathonId);
+      if (Array.isArray(res) && res.length > 0) {
+        // Normalize server entity into SubmissionItem
+        return res.map((s: any) => ({
+          id: s.id,
+          hackathonId: s.hackathonId,
+          teamId: s.teamId,
+          teamName: s.team?.name || 'Unknown Team',
+          teamSlug: s.team?.slug || 'unknown-team',
+          teamMembers: s.team?.members || [],
+          title: s.title,
+          description: s.description || '',
+          trackId: s.trackId,
+          trackName: s.track?.name,
+          challengeId: s.challengeId,
+          challengeName: s.challenge?.name,
+          status: s.status,
+          repository: s.repository
+            ? {
+                id: s.repository.id,
+                fullName: s.repository.repositoryFullName,
+                url: s.repository.repositoryUrl,
+                defaultBranch: s.repository.defaultBranch || 'main',
+                commitSha: s.commitSha || 'unknown',
+                isVerified: Boolean(s.repository.isVerified ?? false),
+              }
+            : null,
+          demoUrl: s.demoUrl,
+          documentationUrl: s.documentationUrl,
+          videoUrl: s.videoUrl,
+          submittedAt: s.submittedAt,
+          isLate: false,
+          checks: {
+            descriptionComplete: Boolean(s.description),
+            repositoryConnected: Boolean(s.repository),
+            demoUrlProvided: Boolean(s.demoUrl),
+            onTimeSubmission: true,
+            integrityPassed: false,
+          },
+          integrityStatus: 'PENDING',
+          createdAt: s.createdAt,
+          updatedAt: s.updatedAt,
+        })) as SubmissionItem[];
       }
+      return [] as SubmissionItem[];
     },
     enabled: Boolean(hackathonId),
   });
 
-  const allSubmissions = serverSubmissions || localSubmissions;
+  const allSubmissions = serverSubmissions || [];
 
   // Filtered Submissions
   const filteredSubmissions = useMemo(() => {
@@ -144,9 +110,7 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
         const matchesTeam = sub.teamName.toLowerCase().includes(q);
         const matchesRepo = sub.repository?.fullName.toLowerCase().includes(q) || false;
         const matchesTrack = sub.trackName?.toLowerCase().includes(q) || false;
-        const matchesMembers = sub.teamMembers.some((m) =>
-          m.name.toLowerCase().includes(q)
-        );
+        const matchesMembers = sub.teamMembers.some((m) => m.name.toLowerCase().includes(q));
 
         if (
           !matchesTitle &&
@@ -279,27 +243,7 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
 
   // Mutation: Finalize Submission
   const finalizeMutation = useMutation({
-    mutationFn: async (submissionId: string) => {
-      try {
-        await apiClient.finalizeSubmission(submissionId);
-      } catch {
-        // Fallback local update
-      }
-
-      setLocalSubmissions((prev) =>
-        prev.map((s) =>
-          s.id === submissionId
-            ? {
-                ...s,
-                status: 'FINALIZED',
-                finalizedAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              }
-            : s
-        )
-      );
-      return { success: true };
-    },
+    mutationFn: (submissionId: string) => apiClient.finalizeSubmission(submissionId),
     onSuccess: () => {
       setFinalizingSubmission(null);
       queryClient.invalidateQueries({ queryKey: ['hackathon-submissions', hackathonId] });
@@ -308,27 +252,7 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
 
   // Mutation: Withdraw Submission
   const withdrawMutation = useMutation({
-    mutationFn: async (submissionId: string) => {
-      try {
-        await apiClient.withdrawSubmission(submissionId);
-      } catch {
-        // Fallback local update
-      }
-
-      setLocalSubmissions((prev) =>
-        prev.map((s) =>
-          s.id === submissionId
-            ? {
-                ...s,
-                status: 'WITHDRAWN',
-                withdrawnAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              }
-            : s
-        )
-      );
-      return { success: true };
-    },
+    mutationFn: (submissionId: string) => apiClient.withdrawSubmission(submissionId),
     onSuccess: () => {
       setWithdrawingSubmission(null);
       setSelectedSubmissionId(null);
@@ -338,28 +262,7 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
 
   // Mutation: Start Integrity Analysis
   const integrityMutation = useMutation({
-    mutationFn: async (submissionId: string) => {
-      try {
-        await apiClient.startIntegrityAnalysis(submissionId);
-      } catch {
-        // Local fallback
-      }
-
-      setLocalSubmissions((prev) =>
-        prev.map((s) =>
-          s.id === submissionId
-            ? {
-                ...s,
-                integrityStatus: 'PASSED',
-                integrityScore: 99,
-                checks: { ...s.checks, integrityPassed: true },
-                updatedAt: new Date().toISOString(),
-              }
-            : s
-        )
-      );
-      return { success: true };
-    },
+    mutationFn: (submissionId: string) => apiClient.startIntegrityAnalysis(submissionId),
     onSuccess: () => {
       setIntegrityTargetSubmission(null);
       queryClient.invalidateQueries({ queryKey: ['hackathon-submissions', hackathonId] });
@@ -435,8 +338,13 @@ export function useSubmissions({ hackathonId, initialFilters }: UseSubmissionsOp
     exportCsv,
     // Queries
     isLoading,
-    isError,
-    error,
+    isError: !!(
+      isError ||
+      finalizeMutation.error ||
+      withdrawMutation.error ||
+      integrityMutation.error
+    ),
+    error: error || finalizeMutation.error || withdrawMutation.error || integrityMutation.error,
     refetch,
     totalPages,
   };

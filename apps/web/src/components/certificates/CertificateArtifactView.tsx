@@ -29,7 +29,7 @@ export const CertificateArtifactView: React.FC<CertificateArtifactViewProps> = (
         <div className="space-y-1">
           <div className="flex items-center justify-center gap-1.5 text-xs font-mono font-bold tracking-widest text-[#028051] uppercase">
             <ShieldCheck className="w-4 h-4" />
-            <span>AlmostHack Verified Credential</span>
+            <span>Stride Verified Credential</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-heading font-extrabold text-[#171914] tracking-tight uppercase">
             {certificate.title}

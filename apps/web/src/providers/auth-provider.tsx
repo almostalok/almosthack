@@ -1,7 +1,9 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { apiClient } from '../lib/api-client';
+import { usePathname } from 'next/navigation';
 import { LoginPayload, RegisterPayload, UserProfile } from '@almosthack/types';
 
 export interface SafeUser {
@@ -33,6 +35,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const cache = useQueryClient();
   const [user, setUser] = useState<SafeUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -41,15 +44,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const safeUser = await apiClient.get<SafeUser>('/auth/me');
       setUser(safeUser);
     } catch {
+      cache.clear();
       setUser(null);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [cache]);
 
+  const path = usePathname();
+  const publicDemo = path === '/' || path === '/demo' || path?.startsWith('/verify/');
   useEffect(() => {
-    refreshSession();
-  }, [refreshSession]);
+    if (!publicDemo) refreshSession();
+  }, [refreshSession, publicDemo]);
 
   const login = async (payload: LoginPayload) => {
     setIsLoading(true);
@@ -76,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiClient.post('/auth/logout');
     } finally {
+      cache.clear();
       setUser(null);
       setIsLoading(false);
     }

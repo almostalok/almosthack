@@ -34,23 +34,22 @@ export const CreateHackathonWizard: React.FC = () => {
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   // Fetch user organizations
-  const { data: rawOrgs = [] } = useQuery({
+  const {
+    data: rawOrgs = [],
+    isLoading: loadingOrgs,
+    error: orgError,
+  } = useQuery({
     queryKey: ['user-organizations'],
-    queryFn: async () => {
-      try {
-        const orgs = await apiClient.getUserOrganizations();
-        return Array.isArray(orgs) ? orgs : [];
-      } catch {
-        return [{ id: 'org_default', name: 'AlmostHack Community Organization' }];
-      }
-    },
+    queryFn: () =>
+      apiClient.getUserOrganizations<
+        { role: string; organization: { id: string; name: string } }[]
+      >(),
   });
-
-  const organizations = React.useMemo(() => {
-    return rawOrgs.length > 0
-      ? rawOrgs.map((o: any) => ({ id: o.id, name: o.name }))
-      : [{ id: 'org_default', name: 'AlmostHack Community Organization' }];
-  }, [rawOrgs]);
+  const organizations = React.useMemo(
+    () => rawOrgs.filter((m) => ['OWNER', 'ADMIN'].includes(m.role)).map((m) => m.organization),
+    [rawOrgs]
+  );
+  const [savedDraft, setSavedDraft] = useState('');
 
   // Step 1: Basic info
   const [basicInfo, setBasicInfo] = useState<StepBasicInfoData>({
@@ -175,7 +174,8 @@ export const CreateHackathonWizard: React.FC = () => {
       if (
         schedule.registrationStartsAt &&
         schedule.registrationEndsAt &&
-        new Date(schedule.registrationStartsAt).getTime() >= new Date(schedule.registrationEndsAt).getTime()
+        new Date(schedule.registrationStartsAt).getTime() >=
+          new Date(schedule.registrationEndsAt).getTime()
       ) {
         errors.registrationStartsAt = 'Registration start must be before registration end.';
       }
@@ -197,6 +197,8 @@ export const CreateHackathonWizard: React.FC = () => {
 
     if (step === 6) {
       const total = judging.criteria.reduce((acc, c) => acc + (Number(c.weight) || 0), 0);
+      if (judging.criteria.some((c) => !c.name.trim() || Number(c.weight) < 1))
+        errors.judging = 'Name each criterion and assign at least 1%.';
       if (total !== 100) {
         errors.judging = `Total criteria weights must equal 100% (currently ${total}%).`;
       }
@@ -241,19 +243,20 @@ export const CreateHackathonWizard: React.FC = () => {
         websiteUrl: basicInfo.websiteUrl.trim() || undefined,
         timezone: basicInfo.timezone,
         registrationStartsAt: schedule.registrationStartsAt || new Date().toISOString(),
-        registrationEndsAt: schedule.registrationEndsAt || new Date(Date.now() + 86400000 * 7).toISOString(),
+        registrationEndsAt:
+          schedule.registrationEndsAt || new Date(Date.now() + 86400000 * 7).toISOString(),
         startsAt: schedule.startsAt || new Date(Date.now() + 86400000 * 8).toISOString(),
         endsAt: schedule.endsAt || new Date(Date.now() + 86400000 * 14).toISOString(),
       };
 
-      const orgId = basicInfo.organizationId || organizations[0]?.id || 'org_default';
-      const createdHackathon = await apiClient.createHackathon<{ id: string; slug: string }>(
-        orgId,
-        payload
-      );
-
-      const hackathonId = createdHackathon?.id || `hack_${Date.now()}`;
-
+      const orgId = basicInfo.organizationId;
+      if (!orgId) throw new Error('Choose your organization first.');
+      const hackathonId =
+        savedDraft || (await apiClient.createHackathon<{ id: string }>(orgId, payload)).id;
+      if (!hackathonId) throw new Error('Draft creation failed.');
+      if (savedDraft) await apiClient.updateHackathon(hackathonId, payload);
+      setSavedDraft(hackathonId);
+      await queryClient.invalidateQueries({ queryKey: ['events'] });
       // 2. Save configuration policies
       try {
         const branches = participation.allowedBranchesText
@@ -272,41 +275,77 @@ export const CreateHackathonWizard: React.FC = () => {
           eligibilityType: participation.eligibilityType,
           allowedBranches: branches,
           allowedColleges: colleges,
-          graduationYearFrom: participation.graduationYearFrom ? Number(participation.graduationYearFrom) : null,
-          graduationYearTo: participation.graduationYearTo ? Number(participation.graduationYearTo) : null,
+          graduationYearFrom: participation.graduationYearFrom
+            ? Number(participation.graduationYearFrom)
+            : null,
+          graduationYearTo: participation.graduationYearTo
+            ? Number(participation.graduationYearTo)
+            : null,
           aiDisclosureRequired: judging.aiDisclosureRequired,
         });
-      } catch (err) {
-        console.warn('Configuration save note:', err);
-      }
-
-      // 3. Publish if requested
-      if (shouldPublish) {
-        try {
-          await apiClient.publishHackathon(hackathonId);
-        } catch (err) {
-          console.warn('Publish note:', err);
+        const [existingTracks, existingCriteria] = await Promise.all([
+          apiClient.getHackathonTracks<{ name: string }[]>(hackathonId),
+          apiClient.getJudgingCriteria<{ name: string }[]>(hackathonId),
+        ]);
+        for (const [displayOrder, t] of tracks.entries()) {
+          if (!existingTracks.some((x) => x.name === t.name.trim()))
+            await apiClient.createHackathonTrack(hackathonId, {
+              name: t.name.trim(),
+              description: t.description,
+              displayOrder,
+            });
         }
+        for (const [displayOrder, c] of judging.criteria.entries()) {
+          if (!existingCriteria.some((x) => x.name === c.name.trim()))
+            await apiClient.createJudgingCriterion(hackathonId, {
+              name: c.name.trim(),
+              description: c.description,
+              weight: Number(c.weight) / 10,
+              maxScore: Number(judging.scoreScale),
+              displayOrder,
+            });
+        }
+        if (shouldPublish) await apiClient.publishHackathon(hackathonId);
+      } catch (err) {
+        throw new Error(
+          'Your draft was saved. ' +
+            (err instanceof Error ? err.message : 'Finish event setup before publishing.')
+        );
       }
-
       return { hackathonId };
     },
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['workspace-hackathon'] });
       queryClient.invalidateQueries({ queryKey: ['organizer-overview'] });
       router.push(`/hackathons/${data.hackathonId}`);
     },
     onError: (err: any) => {
-      setGlobalError(err?.message || 'Failed to create hackathon. Please check your form parameters.');
+      setGlobalError(
+        err?.message || 'Failed to create hackathon. Please check your form parameters.'
+      );
     },
   });
 
+  if (loadingOrgs) return <p>Loading organizations…</p>;
+  if (orgError) return <p role="alert">{orgError.message}</p>;
+  if (!organizations.length)
+    return (
+      <div className="space-y-4">
+        <h1>Host a hackathon</h1>
+        <p>Create an organization or join one as an administrator to start.</p>
+        <Button onClick={() => router.push('/organizations/new')}>Create organization</Button>
+      </div>
+    );
   const selectedOrgName =
-    organizations.find((o) => o.id === basicInfo.organizationId)?.name ||
-    'AlmostHack Community';
+    organizations.find((o) => o.id === basicInfo.organizationId)?.name || 'Stride Community';
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto text-left" role="region" aria-label="Create Hackathon Wizard">
+    <div
+      className="space-y-6 max-w-5xl mx-auto text-left"
+      role="region"
+      aria-label="Create Hackathon Wizard"
+    >
       {/* Top Breadcrumb & Step Stepper */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -379,11 +418,7 @@ export const CreateHackathonWizard: React.FC = () => {
         )}
 
         {currentStep === 5 && (
-          <StepTracks
-            tracks={tracks}
-            onChange={(t) => setTracks(t)}
-            errors={stepErrors}
-          />
+          <StepTracks tracks={tracks} onChange={(t) => setTracks(t)} errors={stepErrors} />
         )}
 
         {currentStep === 6 && (

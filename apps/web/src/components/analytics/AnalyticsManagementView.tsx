@@ -3,14 +3,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
-import {
-  BarChart3,
-  Users,
-  Users2,
-  FileCode2,
-  Scale,
-  Layers,
-} from 'lucide-react';
+import { BarChart3, Users, Users2, FileCode2, Scale, Layers } from 'lucide-react';
 import { useAnalytics } from './use-analytics';
 import { AnalyticsHeader } from './AnalyticsHeader';
 import { EventHealthGrid } from './EventHealthGrid';
@@ -32,22 +25,14 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
   // Fetch hackathon identity
   const { data: hackathon } = useQuery({
     queryKey: ['hackathon', hackathonId],
-    queryFn: async () => {
-      try {
-        return await apiClient.getHackathon(hackathonId);
-      } catch {
-        return {
-          id: hackathonId,
-          name: 'Hack The Future 2026',
-          slug: 'hack-the-future-2026',
-          status: 'PUBLISHED',
-        };
-      }
-    },
+    queryFn: () => apiClient.getHackathon(hackathonId),
   });
-
   const {
     filters,
+    isLoading,
+    error,
+    unassignedCount,
+    totalApproved,
     updateFilters,
     tracks,
     registrationGrowth,
@@ -61,6 +46,8 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
     exportCsv,
   } = useAnalytics({ hackathonId });
 
+  if (error) return <p role="alert">{error.message}</p>;
+  if (isLoading) return <p>Loading event metrics…</p>;
   const showAll = filters.activeSection === 'ALL';
 
   return (
@@ -118,14 +105,8 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
       {/* Section 3: Participation & Funnel */}
       {(showAll || filters.activeSection === 'PARTICIPATION') && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <RegistrationGrowthChart
-            data={registrationGrowth}
-            viewMode={filters.viewMode}
-          />
-          <RegistrationFunnelChart
-            stages={registrationFunnel}
-            viewMode={filters.viewMode}
-          />
+          <RegistrationGrowthChart data={registrationGrowth} viewMode={filters.viewMode} />
+          <RegistrationFunnelChart stages={registrationFunnel} viewMode={filters.viewMode} />
         </div>
       )}
 
@@ -133,8 +114,8 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
       {(showAll || filters.activeSection === 'TEAMS') && (
         <TeamFormationAnalytics
           distributions={teamSizeDistribution}
-          unassignedCount={168}
-          totalApproved={1080}
+          unassignedCount={unassignedCount}
+          totalApproved={totalApproved}
         />
       )}
 

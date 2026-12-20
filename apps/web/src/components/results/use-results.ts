@@ -10,13 +10,8 @@ import {
   ResultsFilterState,
   ResultsLifecycleStatus,
 } from './results-types';
-import {
-  MOCK_AWARDS,
-  MOCK_RANKINGS,
-  MOCK_READINESS_SUMMARY,
-} from './results-mock-data';
-import { HackathonTrackEntity } from '@almosthack/types';
-
+import type { HackathonTrackEntity, ResultSetEntity } from '@almosthack/types';
+import { ApiClientError } from '@almosthack/api-client';
 export interface UseResultsOptions {
   hackathonId: string;
   initialFilters?: Partial<ResultsFilterState>;
@@ -24,11 +19,6 @@ export interface UseResultsOptions {
 
 export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
   const queryClient = useQueryClient();
-
-  // Local state for interactive preview
-  const [lifecycleStatus, setLifecycleStatus] = useState<ResultsLifecycleStatus>('PUBLISHED');
-  const [localRankings, setLocalRankings] = useState<ResultRankingItem[]>(MOCK_RANKINGS);
-  const [localAwards, setLocalAwards] = useState<AwardItem[]>(MOCK_AWARDS);
 
   // Filters State
   const [filters, setFilters] = useState<ResultsFilterState>({
@@ -44,38 +34,74 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
   const [isCalculateOpen, setIsCalculateOpen] = useState(false);
   const [isApproveOpen, setIsApproveOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
-  const [selectedAwardForAssignment, setSelectedAwardForAssignment] = useState<AwardItem | null>(null);
+  const [selectedAwardForAssignment, setSelectedAwardForAssignment] = useState<AwardItem | null>(
+    null
+  );
 
-  // Fetch Tracks
   const { data: tracks = [] } = useQuery<HackathonTrackEntity[]>({
     queryKey: ['hackathon-tracks', hackathonId],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.getHackathonTracks(hackathonId);
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [
-          { id: 'trk_systems', name: 'Open Innovation / Systems', description: 'Systems track' } as any,
-          { id: 'trk_ai', name: 'AI Safety & Intelligent Workflows', description: 'AI track' } as any,
-        ];
-      }
-    },
-    enabled: Boolean(hackathonId),
+    queryFn: () => apiClient.getHackathonTracks(hackathonId),
   });
-
-  // Fetch Results from API
-  const { data: resultsData, isLoading: isLoadingResults } = useQuery({
+  const {
+    data: resultsData,
+    isLoading: isLoadingResults,
+    error: readError,
+  } = useQuery({
     queryKey: ['hackathon-results', hackathonId],
     queryFn: async () => {
       try {
-        return await apiClient.getResults(hackathonId);
-      } catch {
-        return null;
+        return await apiClient.getResults<ResultSetEntity>(hackathonId);
+      } catch (e) {
+        if (e instanceof ApiClientError && e.code === 'NO_RESULTS_CALCULATED') return null;
+        throw e;
       }
     },
-    enabled: Boolean(hackathonId),
+    enabled: !!hackathonId,
   });
-
+  const lifecycleStatus: ResultsLifecycleStatus =
+    resultsData?.status === 'PUBLISHED'
+      ? 'PUBLISHED'
+      : resultsData?.status === 'APPROVED'
+        ? 'APPROVED'
+        : resultsData
+          ? 'READY_FOR_APPROVAL'
+          : 'DRAFT';
+  const localRankings = useMemo<ResultRankingItem[]>(
+    () =>
+      (resultsData?.entries || []).map((e) => ({
+        id: e.id,
+        submissionId: e.submissionId,
+        rank: e.rank,
+        projectTitle: e.submissionTitle || 'Untitled',
+        teamName: e.teamName || 'Unknown team',
+        teamSlug: e.teamSlug || '',
+        trackId: e.trackId || undefined,
+        trackName: e.trackName || 'Open',
+        finalScore: e.score,
+        maxScore: 100,
+        isTie: false,
+        isDisqualified: e.eligibilityStatus !== 'ELIGIBLE',
+        disqualificationReason: e.eligibilityReason || undefined,
+        isFinalist: e.eligibilityStatus === 'ELIGIBLE',
+        evaluationsCount: e.judgeCount,
+        certificateEligible: e.eligibilityStatus === 'ELIGIBLE',
+        awards: e.awardTitle
+          ? [
+              {
+                id: e.id,
+                name: e.awardTitle,
+                description: e.teamName || '',
+                category: 'OVERALL',
+                winnerSubmissionId: e.submissionId,
+                winnerProjectTitle: e.submissionTitle || '',
+                winnerTeamName: e.teamName || '',
+              },
+            ]
+          : [],
+      })),
+    [resultsData]
+  );
+  const localAwards = localRankings.flatMap((r) => r.awards);
   // Filtered Rankings
   const filteredRankings = useMemo(() => {
     return localRankings.filter((item) => {
@@ -108,10 +134,17 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
   }, [localRankings]);
 
   // Readiness Summary
-  const readiness: ResultsReadinessSummary = useMemo(() => {
-    return MOCK_READINESS_SUMMARY;
-  }, []);
-
+  const evaluations = localRankings.reduce((n, r) => n + r.evaluationsCount, 0);
+  const readiness: ResultsReadinessSummary = {
+    isJudgingComplete: !!resultsData,
+    completedEvaluations: evaluations,
+    requiredEvaluations: evaluations,
+    unresolvedTiesCount: 0,
+    awardsAssignedCount: localAwards.length,
+    totalAwardsCount: localAwards.length,
+    isReadyForFinalization: lifecycleStatus === 'READY_FOR_APPROVAL',
+    isReadyForPublication: lifecycleStatus === 'APPROVED',
+  };
   // Update Filters
   const updateFilters = useCallback((updates: Partial<ResultsFilterState>) => {
     setFilters((prev) => ({
@@ -134,15 +167,7 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
 
   // Mutation: Calculate Results
   const calculateMutation = useMutation({
-    mutationFn: async () => {
-      try {
-        await apiClient.calculateResults(hackathonId);
-      } catch {
-        // Local fallback
-      }
-      setLifecycleStatus('READY_FOR_APPROVAL');
-      return { success: true };
-    },
+    mutationFn: () => apiClient.calculateResults(hackathonId),
     onSuccess: () => {
       setIsCalculateOpen(false);
       queryClient.invalidateQueries({ queryKey: ['hackathon-results', hackathonId] });
@@ -151,15 +176,7 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
 
   // Mutation: Approve Results
   const approveMutation = useMutation({
-    mutationFn: async (notes?: string) => {
-      try {
-        await apiClient.approveResults(hackathonId, { notes });
-      } catch {
-        // Local fallback
-      }
-      setLifecycleStatus('APPROVED');
-      return { success: true };
-    },
+    mutationFn: (notes?: string) => apiClient.approveResults(hackathonId, { notes }),
     onSuccess: () => {
       setIsApproveOpen(false);
       queryClient.invalidateQueries({ queryKey: ['hackathon-results', hackathonId] });
@@ -168,64 +185,27 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
 
   // Mutation: Publish Results
   const publishMutation = useMutation({
-    mutationFn: async () => {
-      try {
-        await apiClient.publishResults(hackathonId);
-      } catch {
-        // Local fallback
-      }
-      setLifecycleStatus('PUBLISHED');
-      return { success: true };
-    },
+    mutationFn: () => apiClient.publishResults(hackathonId),
     onSuccess: () => {
       setIsPublishOpen(false);
       queryClient.invalidateQueries({ queryKey: ['hackathon-results', hackathonId] });
     },
   });
 
-  // Mutation: Assign Winner to Award
-  const assignAwardWinner = useCallback(
-    (awardId: string, submissionId: string) => {
-      const submission = localRankings.find((r) => r.submissionId === submissionId);
-      if (!submission) return;
-
-      const award = localAwards.find((a) => a.id === awardId);
-      if (!award) return;
-
-      // Update Awards
-      setLocalAwards((prev) =>
-        prev.map((a) =>
-          a.id === awardId
-            ? {
-                ...a,
-                winnerSubmissionId: submission.submissionId,
-                winnerProjectTitle: submission.projectTitle,
-                winnerTeamName: submission.teamName,
-              }
-            : a
-        )
-      );
-
-      // Update Rankings
-      setLocalRankings((prev) =>
-        prev.map((r) => {
-          if (r.submissionId === submissionId) {
-            const hasAward = r.awards.some((aw) => aw.id === awardId);
-            if (hasAward) return r;
-            return {
-              ...r,
-              awards: [...r.awards, award],
-            };
-          }
-          return r;
-        })
-      );
-
+  const awardMutation = useMutation({
+    mutationFn: ({ title, submissionId }: { title: string; submissionId: string }) =>
+      apiClient.post('/hackathons/' + hackathonId + '/results/award', {
+        title,
+        submissionId,
+        resultSetId: resultsData?.id,
+      }),
+    onSuccess: () => {
       setSelectedAwardForAssignment(null);
+      queryClient.invalidateQueries({ queryKey: ['hackathon-results', hackathonId] });
     },
-    [localRankings, localAwards]
-  );
-
+  });
+  const assignAwardWinner = (title: string, submissionId: string) =>
+    awardMutation.mutate({ title, submissionId });
   // CSV Export
   const exportCsv = useCallback(() => {
     const headers = ['Rank', 'Project Title', 'Team', 'Track', 'Score', 'Awards', 'Status'];
@@ -252,7 +232,12 @@ export function useResults({ hackathonId, initialFilters }: UseResultsOptions) {
 
   return {
     lifecycleStatus,
-    setLifecycleStatus,
+    error:
+      readError ||
+      calculateMutation.error ||
+      approveMutation.error ||
+      publishMutation.error ||
+      awardMutation.error,
     rankings: filteredRankings,
     allRankings: localRankings,
     topWinners,

@@ -50,7 +50,9 @@ import {
 import { Dashboard, Metrics, Projects, Brand, Avatar, Status } from './dashboard';
 import './demo.css';
 import './stride.css';
-import {Landing} from './Landing';
+import './desk.css';
+import { Focus, WorkList } from './Focus';
+import { Landing } from './Landing';
 import {
   reviews,
   evaluation,
@@ -396,7 +398,7 @@ export default function Experience({
   function project(p: Project) {
     dialog('Project details', p.team);
   }
-  function enter(i = 0, page=nav[i][0] as string) {
+  function enter(i = 0, page = nav[i][0] as string) {
     if (offline) go(page, i, 0);
     else location.href = '/demo#/' + i + '/0/' + slug(page);
   }
@@ -459,8 +461,10 @@ export default function Experience({
     return (
       <>
         <input
+          type="search"
           className="filter"
-          placeholder="Filter records…"
+          aria-label={'Search ' + page}
+          placeholder={'Search ' + page.toLowerCase() + '…'}
           value={filter}
           onChange={(a) => {
             find(a.target.value);
@@ -504,63 +508,63 @@ export default function Experience({
         if (org) return <Dashboard event={e} go={go} open={project} />;
         if (admin)
           return (
-            <>
-              {card(
-                'Platform overview',
-                <div className="summary">
-                  {['Organizations', 'Events', 'Demo accounts', 'Suspended'].map((x, i) => (
-                    <button
-                      key={x}
-                      onClick={() => go(['Organizations', 'Hackathons', 'Users', 'Users'][i])}
-                    >
-                      <strong>{[d.orgs.length, d.events.length, 4, d.suspended.length][i]}</strong>
-                      {x}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {card(
-                'Event operations',
-                d.events.map((v, i) =>
-                  line(
-                    v.name,
-                    v.org + ' · ' + v.people.length + ' registrations',
-                    act('Inspect', () => go('Analytics', r, i)),
-                    i
-                  )
-                )
-              )}
-            </>
+            <div className="personalDesk">
+              <Focus
+                label="Administration"
+                title="Workspace access"
+                detail={
+                  d.suspended.length
+                    ? d.suspended.length +
+                      ' suspended accounts. Review access before restoring a user.'
+                    : 'Review account access and manage the organizations hosting events.'
+                }
+                cta="Manage users"
+                act={() => go('Users')}
+                variant={3}
+              />
+              <WorkList
+                title="Events"
+                more={{ title: 'Organizations', act: () => go('Organizations') }}
+                items={d.events.map((v, i) => ({
+                  name: v.name,
+                  info: v.org + ' · ' + v.phase,
+                  act: () => go('Analytics', r, i),
+                }))}
+              />
+            </div>
           );
-        return (
-          <>
-            {card(
-              'Your judging queue',
-              <>
-                <div className="summary">
-                  {[
-                    assigned.length,
-                    assigned.filter(mineScored).length,
-                    assigned.filter((p) => !mineScored(p) && p.review === 'Cleared').length,
-                  ].map((n, i) => (
-                    <div key={i}>
-                      <strong>{n}</strong>
-                      {['Assigned', 'Scored', 'Ready for review'][i]}
-                    </div>
-                  ))}
-                </div>
-                <Projects
-                  items={assigned
-                    .filter((p) => !mineScored(p) && p.review !== 'Rejected')
-                    .slice(0, 5)}
-                  open={project}
-                />
-              </>,
-              act('View queue', () => go('Judging'), true)
-            )}
-            {rubric}
-          </>
-        );
+        {
+          const queue = assigned.filter(
+            (p) => !mineScored(p) && p.review === 'Cleared' && !published
+          );
+          return (
+            <div className="personalDesk">
+              <Focus
+                label={activeJudge + ' · Judging'}
+                title={queue.length ? 'Review ' + queue[0].title : 'No reviews waiting'}
+                detail={
+                  queue.length
+                    ? queue.length + ' ready to review. Read the project and score each criterion.'
+                    : 'Check your assignment history and submitted feedback.'
+                }
+                cta={queue.length ? 'Open project' : 'View queue'}
+                act={() => (queue.length ? project(queue[0]) : go('Judging'))}
+                variant={2}
+              />
+              <WorkList
+                title="Your assignments"
+                more={{ title: 'View queue', act: () => go('Judging') }}
+                items={queue
+                  .slice(0, 4)
+                  .map((p) => ({ name: p.title, info: p.track, act: () => project(p) }))}
+              />
+              <details className="moduleMap">
+                <summary>Scoring rubric</summary>
+                {rubric}
+              </details>
+            </div>
+          );
+        }
       case 'Workspace':
         if (participant && participant.status !== 'Accepted')
           return card(
@@ -574,60 +578,68 @@ export default function Experience({
             )
           );
         return (
-          <>
-            {card(
-              e.name,
-              <>
-                <p>
-                  {pretty(e.date)} – {pretty(e.end)} · {e.org}
-                </p>
-                <div className="summary">
-                  {['Registration', 'Team', 'Repository', 'Project'].map((x, i) => (
-                    <button
-                      key={x}
-                      onClick={() => go(['Discover', 'Teams', 'Repositories', 'Submissions'][i])}
-                    >
-                      {x}
-                      <h3>
-                        {[participant?.status, team, e.repo ? 'Connected' : '', mine?.title][i] ||
-                          'Incomplete'}
-                      </h3>
-                    </button>
-                  ))}
-                </div>
-              </>,
-              <Status value={e.phase} />
-            )}
-            {card(
-              'Your next step',
-              published
-                ? line(
-                    'Results are live',
-                    'Explore scores and certificates.',
-                    act('Leaderboard', () => go('Leaderboard'), true)
-                  )
-                : !open
-                  ? blank('Submissions are closed. Results will appear after publication.')
-                  : line(
-                      [
-                        'Register for the event',
-                        'Choose a team',
-                        'Link a GitHub repository',
-                        'Submit your project',
-                        'Submission received',
-                      ][
-                        ['Discover', 'Teams', 'Repositories', 'Submissions', 'Leaderboard'].indexOf(
-                          nextStep
-                        )
-                      ],
-                      mine?.title || 'Complete each step to enter judging.',
-                      mine
-                        ? act('View project', () => project(mine))
-                        : act('Continue', () => go(nextStep), true)
-                    )
-            )}
-            {announcements}
-          </>
+          <div className="personalDesk">
+            <Focus
+              label={e.name}
+              title={
+                published
+                  ? 'Results are live'
+                  : !open
+                    ? 'Submissions are closed'
+                    : mine
+                      ? 'Submission received'
+                      : !participant
+                        ? 'Register for the event'
+                        : !team
+                          ? 'Choose a team'
+                          : !e.repo
+                            ? 'Link a GitHub repository'
+                            : 'Submit your project'
+              }
+              detail={
+                published
+                  ? 'See the published standings and feedback.'
+                  : !open
+                    ? 'Check announcements while the judges finish their reviews.'
+                    : mine?.title || 'Complete your entry by ' + pretty(e.end) + '.'
+              }
+              cta={
+                published
+                  ? 'View leaderboard'
+                  : !open
+                    ? 'Read updates'
+                    : mine
+                      ? 'View project'
+                      : 'Continue'
+              }
+              act={() =>
+                published
+                  ? go('Leaderboard')
+                  : !open
+                    ? go('Announcements')
+                    : mine
+                      ? project(mine)
+                      : go(nextStep)
+              }
+              variant={1}
+            />
+            <WorkList
+              title="Entry checklist"
+              items={['Registration', 'Team', 'Repository', 'Project'].map((name, i) => {
+                const info = [participant?.status, team, e.repo, mine?.title][i];
+                return {
+                  name,
+                  info: info || 'Not started',
+                  done: !!info,
+                  act: () => go(['Discover', 'Teams', 'Repositories', 'Submissions'][i]),
+                };
+              })}
+            />
+            <details className="moduleMap">
+              <summary>Event announcements</summary>
+              {announcements}
+            </details>
+          </div>
         );
       case 'Discover':
       case 'Hackathons':
@@ -688,7 +700,9 @@ export default function Experience({
         return card(
           'Participant directory',
           list(
-            e.people.filter((p) => matches(p.name + p.team)),
+            e.people
+              .filter((p) => matches(p.name + p.team))
+              .sort((a, b) => Number(b.status === 'Pending') - Number(a.status === 'Pending')),
             (p, i) =>
               line(
                 p.name,
@@ -1278,7 +1292,7 @@ export default function Experience({
               [
                 [
                   'Organizer overview',
-                  'Explore registrations and project tracks.',
+                  'Check the review queue and event timeline.',
                   0,
                   'Overview',
                   0,
@@ -2010,7 +2024,12 @@ export default function Experience({
     pages.map((n) => {
       const Icon = icons[n];
       return (
-        <button className={'nav ' + (page === n ? 'active' : '')} key={n} onClick={() => go(n)}>
+        <button
+          aria-current={page === n ? 'page' : undefined}
+          className={'nav ' + (page === n ? 'active' : '')}
+          key={n}
+          onClick={() => go(n)}
+        >
           <Icon />
           {n}
           {n === 'Integrity' &&
@@ -2101,17 +2120,25 @@ export default function Experience({
             <ChevronDown />
           </button>
         </header>
-        <article>
+        <article data-page={slug(page)}>
           <div className="heading row wrap">
             <div>
               <div className="row">
-                <h1>{page === 'Overview' && org ? 'Event overview' : page}</h1>
-                {!admin && <Status value={e.phase} />}
+                <h1>
+                  {page === 'Overview'
+                    ? org
+                      ? e.name
+                      : admin
+                        ? 'Administration'
+                        : 'My reviews'
+                    : page}
+                </h1>
+                {!admin && (page === 'Overview' || page === 'Workspace') && (
+                  <Status value={e.phase} />
+                )}
               </div>
               <p>
-                {admin
-                  ? 'Platform administration'
-                  : e.name + '   ·   ' + pretty(e.date) + ' – ' + pretty(e.end)}
+                {admin ? 'Platform administration' : page === 'Overview' && org ? e.org : e.name}
               </p>
             </div>
             <div className="push row wrap">
@@ -2121,7 +2148,7 @@ export default function Experience({
                     <Settings />
                     Manage event
                   </button>
-                  <button className="btn primary" onClick={() => dialog('New hackathon')}>
+                  <button className="btn" onClick={() => dialog('New hackathon')}>
                     <Plus />
                     New hackathon
                   </button>
@@ -2150,4 +2177,3 @@ export default function Experience({
     </div>
   );
 }
-

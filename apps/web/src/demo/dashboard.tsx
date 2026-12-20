@@ -17,7 +17,7 @@ import {
 import { colors, EventData, initials, Project, score } from './model';
 
 export { Brand } from './Brand';
-import { Overview } from './Overview';
+import { EventDesk, WorkList } from './Focus';
 export function Status({ value }: { value: string }) {
   return (
     <span
@@ -279,52 +279,7 @@ export function Metrics({ event: e, go }: { event: EventData; go: (s: string) =>
     </>
   );
 }
-export function EventBoard({ event: e, go }: { event: EventData; go: (page: string) => void }) {
-  const people = e.people.filter((p) => p.status !== 'Rejected');
-  const scored = e.projects.filter((p) => p.points.length).length;
-  return (
-    <Overview
-      stats={[
-        { label: 'Registrations', count: people.length },
-        { label: 'Teams', count: e.teams.length },
-        { label: 'Submissions', count: e.projects.length },
-        { label: 'Evaluations', count: scored },
-      ]}
-      tracks={e.tracks.map((name) => {
-        const entries = e.projects.filter((p) => p.track === name);
-        return {
-          name,
-          entries: entries.length,
-          detail: 'Scored',
-          value: entries.filter((p) => p.points.length).length + ' / ' + entries.length,
-        };
-      })}
-      rows={[
-        { label: 'Judges', count: e.judges.length },
-        { label: 'Awaiting scores', count: e.projects.length - scored },
-      ]}
-      charts={[
-        {
-          name: 'Daily registrations',
-          items: Array.from({ length: 15 }, (_, i) => ({
-            label: 'Day ' + (i + 16),
-            count: people.filter((p) => p.day === i + 15).length,
-          })),
-          total: people.length,
-        },
-        {
-          name: 'Projects scored by track',
-          items: e.tracks.map((label) => ({
-            label,
-            count: e.projects.filter((p) => p.track === label && p.points.length).length,
-          })),
-          total: scored,
-        },
-      ]}
-      onVisit={(p) => go(['Evaluations', 'Awaiting scores'].includes(p) ? 'Judging' : p)}
-    />
-  );
-}
+
 export function Dashboard({
   event: e,
   go,
@@ -334,41 +289,122 @@ export function Dashboard({
   go: (s: string) => void;
   open: (p: Project) => void;
 }) {
+  const approvals = e.people.filter((p) => p.status === 'Pending');
+  const cases = e.projects
+    .filter((p) => ['Pending', 'Flagged'].includes(p.review))
+    .sort((a, b) => Number(b.review === 'Flagged') - Number(a.review === 'Flagged'));
+  const awaiting = e.projects.filter((p) => p.review === 'Cleared' && !p.points.length);
+  const draft = e.phase === 'Draft',
+    published = e.phase === 'Published',
+    judging = e.phase === 'Judging';
+  const current = draft ? 0 : published ? 4 : judging ? 3 : e.projects.length ? 2 : 1;
+  const task = draft
+    ? [
+        'Prepare for registration',
+        'Review dates, tracks and rules, then open registration.',
+        'Check event setup',
+        'Configuration',
+      ]
+    : published
+      ? [
+          'Results are live',
+          'Verify the winners and check which certificates have been issued.',
+          'View certificates',
+          'Certificates',
+        ]
+      : approvals.length && !judging
+        ? [
+            'Review ' + approvals.length + ' application' + (approvals.length === 1 ? '' : 's'),
+            'Builders need approval before they can form a team.',
+            'Review applications',
+            'Registrations',
+          ]
+        : cases.length
+          ? [
+              cases.length === 1
+                ? 'One project needs review'
+                : cases.length + ' projects need review',
+              'Check the evidence and clear eligible entries for judging. Flagged projects appear first.',
+              'Review projects',
+              'Integrity',
+            ]
+          : judging
+            ? awaiting.length
+              ? [
+                  'Check judge progress',
+                  awaiting.length +
+                    ' projects still need scores. Check assignments before publishing results.',
+                  'Open judging',
+                  'Judging',
+                ]
+              : [
+                  'Review the rankings',
+                  'Confirm the standings before sharing them with teams.',
+                  'View results',
+                  'Results',
+                ]
+            : e.projects.length
+              ? [
+                  'Check judging assignments',
+                  'Review the panel for each project before closing submissions.',
+                  'Review assignments',
+                  'Judging',
+                ]
+              : [
+                  'Registration is open',
+                  'Check who has registered and where teams need help.',
+                  'View registrations',
+                  'Registrations',
+                ];
+  const date = (s: string) =>
+    new Date(s + 'T12:00:00').toLocaleDateString('en-US', { dateStyle: 'medium' });
+  const queue = cases.length ? cases : awaiting;
   return (
-    <>
-      <EventBoard event={e} go={go} />
-      <div className="columns">
-        <section className="panel">
-          <div className="row">
-            <FolderGit2 />
-            <h3>Recent submissions</h3>
-            <button className="push small" onClick={() => go('Submissions')}>
-              View all <ArrowRight />
-            </button>
-          </div>
-          <Projects items={e.projects.slice(0, 5)} open={open} />
-        </section>
-        <section className="panel">
-          <div className="row">
-            <Activity />
-            <h3>Activity feed</h3>
-            <button className="push small" onClick={() => go('Audit log')}>
-              View all <ArrowRight />
-            </button>
-          </div>
-          {e.log.slice(0, 5).map((a, i) => {
-            const Icon = [GitPullRequest, Flag, CheckCircle2, MessageSquare, Users][i];
-            return (
-              <div className="feed row" key={i}>
-                <span style={{ color: colors[i] }}>
-                  <Icon />
-                </span>
-                {a}
-              </div>
-            );
-          })}
-        </section>
-      </div>
-    </>
+    <EventDesk
+      go={go}
+      current={current}
+      dates={[date(e.date), date(e.end)]}
+      totals={[e.people.length, e.teams.length, e.projects.length]}
+      task={{
+        label: published ? 'After the event' : 'Up next',
+        title: task[0],
+        detail: task[1],
+        cta: task[2],
+        act: () => go(task[3]),
+        variant: current,
+      }}
+    >
+      {published || draft || !queue.length ? (
+        <WorkList
+          title={draft ? 'Launch checklist' : published ? 'Wrap up' : 'Event operations'}
+          items={(draft
+            ? [
+                ['Tracks', 'Add project categories'],
+                ['Rules', 'Check submission requirements'],
+              ]
+            : published
+              ? [
+                  ['Results', 'Review final rankings'],
+                  ['Announcements', 'Share the outcome'],
+                ]
+              : [
+                  ['Teams', 'Check the team roster'],
+                  ['Judges', 'Set up your panel'],
+                  ['Announcements', 'Send an event update'],
+                ]
+          ).map(([name, info]) => ({ name, info, act: () => go(name) }))}
+        />
+      ) : (
+        <WorkList
+          title={cases.length ? 'Review queue' : 'Awaiting scores'}
+          more={{ title: 'All submissions', act: () => go('Submissions') }}
+          items={queue.slice(0, 3).map((p) => ({
+            name: p.title,
+            info: p.team + ' · ' + (cases.length ? p.review : p.judge || 'No judge'),
+            act: () => open(p),
+          }))}
+        />
+      )}
+    </EventDesk>
   );
 }

@@ -7,15 +7,10 @@ import '../demo/desk.css';
 import { AuthProvider, QueryProvider } from '../providers';
 import localFont from 'next/font/local';
 
-const baloo = localFont({
-  src: './fonts/baloo-2-latin-wght-normal.woff2',
-  weight: '400 800',
-  variable: '--font-baloo',
-});
-const dmSans = localFont({
-  src: './fonts/dm-sans-latin-wght-normal.woff2',
-  weight: '100 1000',
-  variable: '--font-dm-sans',
+const plexSans = localFont({
+  src: './fonts/ibm-plex-sans-latin-wght-normal.woff2',
+  weight: '100 700',
+  variable: '--font-stride',
 });
 const ibmPlexMono = localFont({
   src: [
@@ -26,14 +21,13 @@ const ibmPlexMono = localFont({
   variable: '--font-ibm-plex-mono',
 });
 export const metadata = {
-  title: 'Stride — The Hackathon Operating System',
-  description:
-    'One platform to create, manage, judge and run your entire hackathon — without the chaos.',
+  title: 'Stride — Hackathon management',
+  description: 'Run registration, project submissions and judging for your hackathon.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${baloo.variable} ${dmSans.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en" className={`dark ${plexSans.variable} ${ibmPlexMono.variable}`}>
       <body className="min-h-screen antialiased font-body">
         <QueryProvider>
           <AuthProvider>{children}</AuthProvider>

@@ -17,17 +17,20 @@ const [js, styles] = ['js', 'css'].map(
   (ext) => result.outputFiles.find((f) => f.path.endsWith(ext)).text
 );
 const font = fs
-  .readFileSync('apps/web/src/app/fonts/dm-sans-latin-wght-normal.woff2')
+  .readFileSync('apps/web/src/app/fonts/ibm-plex-sans-latin-wght-normal.woff2')
+  .toString('base64');
+const mono = fs
+  .readFileSync('apps/web/src/app/fonts/ibm-plex-mono-latin-400-normal.woff2')
   .toString('base64');
 const css =
-  '@font-face{font-family:DM;src:url(data:font/woff2;base64,' +
+  '@font-face{font-family:PlexMono;src:url(data:font/woff2;base64,' +
+  mono +
+  ') format("woff2")}' +
+  '@font-face{font-family:Plex;src:url(data:font/woff2;base64,' +
   font +
-  ') format("woff2");font-weight:100 1000}:root{--font-dm-sans:DM}' +
+  ') format("woff2");font-weight:100 700}:root{--font-stride:Plex;--font-ibm-plex-mono:PlexMono}' +
   styles;
-const license = fs.readFileSync(
-  'apps/web/src/app/fonts/fontsource-variable-dm-sans-5.3.1.txt',
-  'utf8'
-);
+const license = fs.readFileSync('apps/web/src/app/fonts/ibm-plex-sans-LICENSE.txt', 'utf8');
 fs.writeFileSync(
   '../Stride-Demo.html',
   '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stride | Interactive demo</title><style>' +
@@ -36,5 +39,6 @@ fs.writeFileSync(
     js.replaceAll('</script', '<\\/script') +
     '</script><!--' +
     license +
+    fs.readFileSync('apps/web/src/app/fonts/fontsource-ibm-plex-mono-5.3.2.txt', 'utf8') +
     '--></html>'
 );

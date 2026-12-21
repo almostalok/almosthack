@@ -49,11 +49,11 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
           <div className="flex items-center gap-2.5">
             <BarChart3 className="w-6 h-6 text-[#028051]" />
             <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[#171914] tracking-tight truncate">
-              Hackathon Analytics & Insights
+              Event analytics
             </h1>
           </div>
           <p className="text-xs text-[#6D7068] font-body">
-            Operational telemetry, conversion funnels, submission velocities, and reviewer workload metrics.
+            See how many teams submitted projects and how much judging remains.
           </p>
         </div>
 
@@ -63,9 +63,7 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
           <div className="relative">
             <select
               value={filters.timeframe}
-              onChange={(e) =>
-                onUpdateFilters({ timeframe: e.target.value as AnalyticsTimeframe })
-              }
+              onChange={(e) => onUpdateFilters({ timeframe: e.target.value as AnalyticsTimeframe })}
               aria-label="Filter timeframe"
               className="bg-[#FFFDF8] border border-[#DCDDD3] rounded-[6px] py-1.5 px-3 text-xs font-mono text-[#171914] focus:outline-none focus:border-[#028051] cursor-pointer"
             >

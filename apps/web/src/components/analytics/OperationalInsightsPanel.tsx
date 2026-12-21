@@ -2,30 +2,16 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Lightbulb, ArrowRight, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { ArrowRight, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { OperationalInsightItem } from './analytics-types';
 
 export interface OperationalInsightsPanelProps {
   insights: OperationalInsightItem[];
 }
 
-export const OperationalInsightsPanel: React.FC<OperationalInsightsPanelProps> = ({
-  insights,
-}) => {
+export const OperationalInsightsPanel: React.FC<OperationalInsightsPanelProps> = ({ insights }) => {
   return (
     <div className="space-y-3 text-left">
-      <div className="flex items-center justify-between border-b border-[#DCDDD3] pb-2">
-        <div className="flex items-center gap-2">
-          <Lightbulb className="w-4 h-4 text-[#D97706]" />
-          <h3 className="text-xs font-mono font-bold uppercase text-[#171914] tracking-wider">
-            Operational Insights & Action Recommendations
-          </h3>
-        </div>
-        <span className="text-[11px] font-mono text-[#6D7068]">
-          Derived from Active Telemetry
-        </span>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {insights.map((ins) => {
           const isHigh = ins.impact === 'HIGH';
@@ -48,14 +34,10 @@ export const OperationalInsightsPanel: React.FC<OperationalInsightsPanelProps> =
                   >
                     {ins.category} · {ins.impact} IMPACT
                   </span>
-                  <span className="font-mono font-bold text-xs text-[#028051]">
-                    {ins.metric}
-                  </span>
+                  <span className="font-mono font-bold text-xs text-[#028051]">{ins.metric}</span>
                 </div>
 
-                <h4 className="font-heading font-bold text-xs text-[#171914]">
-                  {ins.title}
-                </h4>
+                <h4 className="font-heading font-bold text-xs text-[#171914]">{ins.title}</h4>
 
                 <p className="text-[11px] text-[#6D7068] font-body leading-relaxed">
                   {ins.description}

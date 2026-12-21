@@ -66,20 +66,15 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
         onExportCsv={exportCsv}
       />
 
-      {/* Section 1: Event Health Overview */}
-      <EventHealthGrid healthItems={eventHealth} />
-
-      {/* Section 2: Operational Insights */}
-      <OperationalInsightsPanel insights={operationalInsights} />
-
+      {showAll && <EventHealthGrid healthItems={eventHealth} />}
       {/* Section Filters */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#DCDDD3] select-none text-xs font-mono font-bold">
+      <div className="analyticsNav flex flex-wrap items-center gap-1.5 pb-1 border-b border-[#DCDDD3] select-none text-xs font-mono font-bold">
         {[
-          { id: 'ALL', label: 'All Analytics', icon: BarChart3 },
-          { id: 'PARTICIPATION', label: 'Participation & Funnel', icon: Users },
-          { id: 'TEAMS', label: 'Team Formation', icon: Users2 },
-          { id: 'SUBMISSIONS', label: 'Submissions & Tracks', icon: FileCode2 },
-          { id: 'JUDGING', label: 'Judging & Workload', icon: Scale },
+          { id: 'ALL', label: 'All', icon: BarChart3 },
+          { id: 'PARTICIPATION', label: 'Participation', icon: Users },
+          { id: 'TEAMS', label: 'Teams', icon: Users2 },
+          { id: 'SUBMISSIONS', label: 'Submissions', icon: FileCode2 },
+          { id: 'JUDGING', label: 'Judging', icon: Scale },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = filters.activeSection === tab.id;
@@ -87,6 +82,7 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
           return (
             <button
               key={tab.id}
+              aria-pressed={isActive}
               type="button"
               onClick={() => updateFilters({ activeSection: tab.id as any })}
               className={`px-3 py-1.5 rounded-[6px] transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
@@ -102,6 +98,12 @@ export const AnalyticsManagementView: React.FC<AnalyticsManagementViewProps> = (
         })}
       </div>
 
+      {showAll && operationalInsights.length > 0 && (
+        <details className="reportDetails">
+          <summary>Recommendations ({operationalInsights.length})</summary>
+          <OperationalInsightsPanel insights={operationalInsights} />
+        </details>
+      )}
       {/* Section 3: Participation & Funnel */}
       {(showAll || filters.activeSection === 'PARTICIPATION') && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

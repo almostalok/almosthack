@@ -1,15 +1,6 @@
 'use client';
 import { useState } from 'react';
-import {
-  ArrowUpRight,
-  Boxes,
-  Gavel,
-  Users,
-  ShieldCheck,
-  Code2,
-  Database,
-  Github,
-} from 'lucide-react';
+
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
 import { Brand } from '../../demo/dashboard';
@@ -22,8 +13,6 @@ const accounts = [
     'GitHub Lab',
     'Check the live commit for Orbit, then open the workspace and submit your project.',
     '/repositories',
-    Github,
-    '#84e7af',
   ],
   [
     'participant',
@@ -31,8 +20,6 @@ const accounts = [
     'Ananya Rao',
     'Finish the Civic Lens draft and submit it for review.',
     '/workspace',
-    Code2,
-    '#85adff',
   ],
   [
     'teammate',
@@ -40,8 +27,6 @@ const accounts = [
     'Dev Patel',
     'Accept the invitation to join Studio North and open the shared draft.',
     '/workspace',
-    Users,
-    '#74d8bd',
   ],
   [
     'organizer',
@@ -49,8 +34,6 @@ const accounts = [
     'Maya Shah',
     'Assign judges to new projects, publish rankings and issue certificates.',
     event,
-    Boxes,
-    '#b7a0ff',
   ],
   [
     'judge',
@@ -58,8 +41,6 @@ const accounts = [
     'Rohan Kapoor',
     'Review Orbit AI, score each criterion and submit feedback.',
     '/judging',
-    Gavel,
-    '#ffbd80',
   ],
   [
     'admin',
@@ -67,8 +48,6 @@ const accounts = [
     'Isha Mehta',
     'Manage organization members, inspect events and review the audit trail.',
     '/organizations/5be40000-0ac0-4000-b000-000000000001',
-    ShieldCheck,
-    '#f39cb7',
   ],
   [
     'reviewer',
@@ -76,8 +55,6 @@ const accounts = [
     'Priya Sen',
     'Check earlier evaluations or complete another assigned review.',
     '/judging',
-    Gavel,
-    '#9ed8ff',
   ],
 ] as const;
 
@@ -110,16 +87,13 @@ export default function LocalAccounts({ repo, owner }: { repo?: string; owner?: 
           <a href="/" aria-label="Stride home">
             <Brand />
           </a>
-          <span className="row">
-            <Database />
-            Local workspace
-          </span>
+          <span className="row">Local workspace</span>
         </div>
         {repo && (
           <section className="panel" style={{ marginBottom: 30 }}>
             <h2>demo/{repo} · main</h2>
             <p>Sample source for submission and review</p>
-            <pre style={{ whiteSpace: 'pre-wrap', color: '#c8b6ff', margin: '18px 0' }}>
+            <pre style={{ whiteSpace: 'pre-wrap', color: 'var(--st-link)', margin: '18px 0' }}>
               {
                 'export function countOpen(items: {closed:boolean}[]) {\n  return items.filter(row => !row.closed).length;\n}'
               }
@@ -135,31 +109,29 @@ export default function LocalAccounts({ repo, owner }: { repo?: string; owner?: 
         </p>
         {error && <p role="alert">{error}</p>}
         <div className="st-choices">
-          {visible.map(([id, label, name, detail, href, Icon, color]) => (
+          {visible.map(([id, label, name, detail, href]) => (
             <button
               key={id}
-              className={
-                'st-ticket local-choice ' + ((current ?? 'organizer') === id ? 'st-picked' : '')
-              }
-              style={{ '--tone': color } as React.CSSProperties}
+              className={'st-ticket local-choice ' + (current === id ? 'st-picked' : '')}
               onClick={() => enter(id, href)}
               disabled={!!pending || isLoading}
             >
               <span className="st-card-title">
-                <Icon />
                 <span>{label}</span>
-                <ArrowUpRight />
               </span>
-              <p>
+              <span className="accountDetail">
                 {id === 'github'
                   ? 'Check the latest commit on ' +
                     owner +
                     '/orbit and submit the draft in GitHub Lab.'
                   : detail}
-              </p>
+              </span>
               <span className="st-card-foot">
                 {pending === id ? 'Signing in…' : name}
                 {current === id ? ' · Current account' : ''}
+              </span>
+              <span className="enterAccount" aria-hidden="true">
+                →
               </span>
             </button>
           ))}

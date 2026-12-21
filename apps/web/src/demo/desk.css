@@ -1,452 +1,483 @@
-/* Shared task surfaces for the offline demo and the authenticated app. */
-:root {
-  --st-bg: #18181b;
-  --st-surface: #222225;
-  --st-edge: #363638;
-  --st-tile: #2a2a2d;
-  --st-purple: #baaaff;
-  --st-mute: #b1b1ba;
-}
-.ah.shell article {
-  max-width: 1260px;
-  padding: clamp(24px, 3.2vw, 54px) clamp(18px, 4vw, 65px) 86px;
-}
-.ah.shell header {
-  background: #18181bf0;
-  backdrop-filter: blur(14px);
-}
+/* A single document per event. Only navigation and overlays get separate surfaces. */
 .ah.shell aside {
-  background: #1e1e21;
+  background: var(--st-rail);
+  border-color: var(--st-edge);
+  padding-inline: 18px;
 }
-.ah.shell .nav svg,
-.ah.shell .nav.active svg {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  background: none;
-  color: inherit;
-  box-shadow: none;
+.ah.shell .logo {
+  min-height: 73px;
+  padding-left: 6px;
+}
+.ah.shell .switch {
+  border: 0;
+  border-radius: 0;
+  padding: 15px 6px;
+  border-block: 1px solid var(--st-edge);
+  background: transparent;
+  font-size: 15px;
+}
+.ah.shell .switch small,
+.ah.shell .profile small {
+  font-size: 12px;
+  margin-top: 3px;
 }
 .ah.shell aside .nav {
-  padding: 9px 12px;
-  border-radius: 8px;
-  min-height: 37px;
+  color: #b9bdbd;
   font-size: 14px;
-  color: #c3c3c9;
-}
-.ah.shell aside .nav.active {
-  color: #d2c8ff;
-  background: #363144;
+  border-radius: 0;
+  padding: 7px 8px 7px 14px;
+  min-height: 35px;
+  margin: 0;
+  border: 0;
 }
 .ah.shell aside .nav:hover {
-  background: #ffffff0d;
-  border-radius: 8px;
+  color: white;
+  background: #ffffff08;
 }
-.ah.shell .nav.active svg {
-  color: #c2aeff;
+.ah.shell aside .nav.active {
+  background: #1c242f;
+  color: #f6f4ed;
+  box-shadow: inset 3px 0 var(--st-blue);
 }
-.ah.shell .btn:not(.st-jump),
-.ah.shell .search,
-.ah.shell .select {
-  border-radius: 9px;
-  background: #262629;
+.ah.shell .nav small {
+  background: transparent;
+  font: 12px var(--st-mono);
+  color: var(--st-link);
 }
-.ah.shell .btn.primary:not(.st-jump) {
-  background: var(--st-purple);
-  color: #18171a;
+.ah.shell nav > small,
+.eyebrow {
+  font: 400 11px/1.4 var(--st-mono);
+  color: #9da4a6;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
 }
-.ah.shell .panel {
-  border-radius: 15px;
+.ah.shell nav > small {
+  margin: 26px 12px 9px;
 }
-.ah.shell .heading h1 {
-  font-weight: 490;
-  letter-spacing: -0.05em;
+.ah.shell .profile {
+  border-color: var(--st-edge);
+  padding: 15px 6px 4px;
+}
+.ah.shell header {
+  height: 62px;
+  padding: 0 clamp(18px, 4vw, 65px);
+  border-color: var(--st-edge);
+  background: var(--st-bg);
+  backdrop-filter: none;
+  font-size: 14px;
+}
+.ah.shell .crumb {
+  color: #c8caca;
+}
+.ah.shell header .btn {
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+}
+.ah.shell .search {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--st-mute);
+  max-width: 245px;
+}
+.ah.shell kbd {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.ah.shell article {
+  max-width: 1370px;
+  padding: clamp(30px, 3.4vw, 60px) clamp(18px, 4vw, 65px) 80px;
+}
+.ah.shell .heading {
+  margin-bottom: 36px;
+  gap: 16px;
 }
 .ah.shell .heading p {
   margin-top: 6px;
-  font-size: 14px;
 }
 .ah.shell .heading .row {
   flex-wrap: wrap;
+  gap: 13px;
 }
-.ah.shell .heading > .row .btn {
-  font-size: 13px;
+.ah.shell .heading > div > .row .pill {
+  margin-left: 4px;
 }
-.ah.shell article[data-page='audit-log'] .item .avatar {
-  display: none;
+.ah.shell .heading .push {
+  gap: 10px;
 }
-.ah.shell article[data-page='audit-log'] .item {
-  border-left: 1px solid #48484c;
-  padding-left: 18px;
-}
-.ah.shell article[data-page='audit-log'] .item:before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: #c6baff;
-  border-radius: 50%;
-  margin-left: -22px;
-}
-.ah.shell
-  article:is([data-page='registrations'], [data-page='teams'], [data-page='users'])
-  .filter {
-  max-width: 420px;
-  margin-block: 18px;
+.ah.shell .heading .push .btn:not(.primary):first-child {
+  border-color: transparent;
+  color: #c7cacb;
 }
 .ah.shell
   article:is(
-    [data-page='rules'],
-    [data-page='configuration'],
     [data-page='profile'],
-    [data-page='settings']
+    [data-page='settings'],
+    [data-page='rules'],
+    [data-page='configuration']
   ) {
   max-width: 940px;
 }
 .ah.shell article[data-page='rules'] .panel p {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.75;
   white-space: pre-line;
 }
+.ah.shell article[data-page='audit-log'] .item {
+  font: 14px/1.5 var(--st-mono);
+  padding: 15px 4px;
+  border-bottom: 1px solid var(--st-edge);
+}
 .ah.shell article[data-page='announcements'] .item {
+  padding-block: 24px;
   align-items: flex-start;
-  padding-block: 22px;
 }
 .ah.shell article[data-page='announcements'] .item p {
   font-size: 15px;
   line-height: 1.6;
 }
 .ah.shell article[data-page='leaderboard'] tr:first-child td {
-  background: #baaaff12;
+  background: #215bfd17;
 }
 .ah.shell article[data-page='leaderboard'] tr:first-child td:first-child {
-  color: #e2f778;
+  color: #8eb2ff;
 }
 .ah.shell article[data-page='integrity'] .pill.bad {
-  color: #ffb199;
-  background: #462d25;
+  color: #ffac99;
 }
-.ah.shell .panel.metric {
-  background: var(--st-surface);
-}
-.eventDesk,
-.personalDesk {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
+.ah.shell article[data-page='users'] .item,
+.ah.shell article[data-page='registrations'] .item {
+  padding-block: 13px;
 }
 .eventDesk {
-  grid-template-columns: minmax(0, 1fr) minmax(252px, 29%);
-  grid-template-rows: auto 1fr auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 23%, 300px);
+  column-gap: clamp(34px, 4vw, 72px);
+  row-gap: 40px;
+}
+:is(.ah.shell, .live-workspace) .stages {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 0;
+  overflow: visible;
+  border-block: 1px solid var(--st-edge);
+  padding: 0;
+  margin: 0;
+}
+:is(.ah.shell, .live-workspace) .stages button {
+  padding: 17px 0;
+  font: 400 14px/1.3 var(--st-type);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--st-mute);
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+}
+.stages button span {
+  font: 12px var(--st-mono);
+  color: #898f91;
+}
+:is(.ah.shell, .live-workspace) .stages button[aria-current] {
+  color: var(--st-ink);
+  box-shadow: 0 2px var(--st-blue);
+}
+.stages button[aria-current] span {
+  color: var(--st-link);
+}
+:is(.ah.shell, .live-workspace) .stages button:hover {
+  color: #fff;
+}
+.eventWork,
+.personalDesk {
+  min-width: 0;
 }
 .personalDesk {
-  max-width: 990px;
+  max-width: 1010px;
 }
-:is(.ah.shell, .live-workspace) :is(.focusTask, .roadmap, .workList) {
-  display: block;
-  background: var(--st-surface);
-  border: 1px solid var(--st-edge);
-  border-radius: 17px;
-  min-width: 0;
-  padding: clamp(20px, 2vw, 31px);
-  overflow: hidden;
-}
-:is(.ah.shell, .live-workspace) .focusTask {
-  position: relative;
-  background: #25242b;
-  isolation: isolate;
-  padding-block: clamp(26px, 2.4vw, 39px);
-}
-.focusTask > div {
-  max-width: 66%;
-  position: relative;
-}
-:is(.ah.shell, .live-workspace) .focusTask .engraving {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%) rotate(-24deg);
-  right: -7%;
-  width: 43%;
-  height: auto;
-  z-index: -1;
-  color: #b2a1f9;
-  stroke-width: 1.8;
-}
-:is(.ah.shell, .live-workspace) .micro {
-  font: 500 11px/1.4 var(--font-ibm-plex-mono, monospace);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #cec4fa;
+:is(.ah.shell, .live-workspace) .brief {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin: 0 0 44px;
+  padding: 0;
 }
-.micro i {
-  width: 7px;
-  height: 7px;
-  background: #cded8e;
-  border-radius: 50%;
+.brief > div {
+  min-width: min(270px, 100%);
+  flex: 1;
 }
-:is(.ah.shell, .live-workspace) .focusTask > div > h2:not(.small) {
-  font-size: clamp(26px, 2.2vw, 36px);
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-  font-weight: 500;
-  margin: 16px 0 9px;
+:is(.ah.shell, .live-workspace) .brief .eyebrow {
+  display: block;
+  background: none;
+  padding: 0;
+  margin-bottom: 12px;
+  color: var(--st-link);
+}
+:is(.ah.shell, .live-workspace) .brief > div h2:not(.small) {
+  font: 500 clamp(24px, 2.05vw, 34px)/1.18 var(--st-type);
+  color: var(--st-ink);
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-:is(.ah.shell, .live-workspace) .focusTask p,
-.workList p {
+:is(.ah.shell, .live-workspace) .brief p {
   font-size: 15px;
-  color: #bdbcc6;
-  line-height: 1.5;
-  max-width: 420px;
+  max-width: 490px;
+  line-height: 1.55;
+  color: var(--st-mute);
+  margin: 9px 0 0;
 }
-:is(.ah.shell, .live-workspace) .focusTask button {
-  margin-top: 24px;
-  background: var(--st-purple);
-  color: #171420;
-  display: inline-flex;
-  gap: 15px;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 9px;
+:is(.ah.shell, .live-workspace) .brief button {
+  background: var(--st-blue);
+  color: #fff;
   padding: 12px 17px;
-  min-height: 44px;
+  font: 500 14px/1.35 var(--st-type);
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 4px;
+  align-self: center;
+  text-align: left;
+  justify-content: space-between;
 }
-:is(.ah.shell, .live-workspace) .focusTask button:hover {
-  background: #d3c8ff;
+:is(.ah.shell, .live-workspace) .brief button:hover {
+  background: #124bdc;
 }
-:is(.ah.shell, .live-workspace) :is(.focusTask button, .roadmap, .workList, .recap) svg {
-  width: 17px;
-  height: 17px;
-  flex: none;
+.brief button span {
+  font: 18px/1 var(--st-type);
 }
-:is(.ah.shell, .live-workspace) :is(.workList, .roadmap) h3 {
-  font-size: 19px;
-  font-weight: 510;
-  letter-spacing: -0.035em;
+:is(.ah.shell, .live-workspace) :is(.ledger, .eventNotes) h3 {
+  font: 500 19px/1.3 var(--st-type);
+  letter-spacing: -0.02em;
+  min-width: 0;
 }
-.workList > div,
-.workList button,
-.roadmap > button,
-.roadmap > div,
-.recap,
-.recap button,
-.deskNav,
-.judgeBand {
+.ledger > div,
+.ledger > button,
+.eventNotes button,
+.eventNotes dl > div {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
-.workList > div {
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-:is(.ah.shell, .live-workspace) .workList > div button {
-  color: #c4b8f8;
-  gap: 5px;
-  font-size: 13px;
-}
-:is(.ah.shell, .live-workspace) .workList > button {
-  width: 100%;
-  padding: 13px 0;
-  border-top: 1px solid #ffffff13;
-  gap: 15px;
-  font-size: 15px;
-  text-align: left;
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-.workList > button:last-child {
-  padding-bottom: 0;
-}
-.workList > button > span:first-child {
-  font: 12px var(--font-ibm-plex-mono, monospace);
-  color: #a9a6b0;
-}
-.workList > button > span.complete svg {
-  color: #c6ed9f;
-}
-:is(.ah.shell, .live-workspace) .workList small {
-  display: block;
-  font-size: 13px;
-  color: var(--st-mute);
-  margin-top: 3px;
-  font-weight: 400;
-}
-:is(.workList, .roadmap) > button > svg {
-  margin-left: auto;
-  color: #919197;
-}
-:is(.live-workspace, .ah.shell) :is(.workList, .roadmap, .recap) button:hover {
-  color: #c7baff;
-}
-.roadmap {
-  grid-column: 2;
-  grid-row: 1/3;
-}
-.roadmap h3 {
-  margin-bottom: 18px;
-}
-:is(.live-workspace, .ah.shell) .roadmap h3 {
-  margin-bottom: 18px;
-}
-:is(.live-workspace, .ah.shell) .roadmap > button {
-  width: 100%;
-  min-height: 54px;
-  color: #b6b6bf;
-  font-size: 14px;
-  gap: 13px;
-}
-.roadmap button i {
-  border: 1px solid #53535a;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-}
-.roadmap button:not(:last-of-type) i:after {
-  content: '';
-  position: absolute;
-  top: 22px;
-  height: 27px;
-  width: 1px;
-  background: #45454d;
-}
-.roadmap button.done i {
-  color: #c6beb0;
-  border-color: transparent;
-  background: #3b3b40;
-}
-:is(.live-workspace, .ah.shell) .roadmap button[aria-current] {
-  color: #d4c9ff;
-  font-weight: 600;
-}
-.roadmap [aria-current] i {
-  background: #bdaaff;
-  box-shadow: inset 0 0 0 4px var(--st-surface);
-  border-color: #bdaaff;
-}
-.roadmap > div {
-  align-items: flex-start;
-  color: #aaaab3;
-  font-size: 13px;
-  padding-top: 20px;
-}
-.roadmap > div:first-of-type {
-  margin-top: 24px;
-  border-top: 1px solid var(--st-edge);
-}
-:is(.ah.shell, .live-workspace) .roadmap b {
-  display: block;
-  font-weight: 480;
-  color: #dedee2;
-  margin-top: 3px;
-  font-size: 14px;
-}
-.recap {
-  grid-column: 1/-1;
-  gap: 26px;
+.ledger > div {
+  padding-bottom: 17px;
+  border-bottom: 1px solid #55585a;
   flex-wrap: wrap;
 }
-:is(.ah.shell, .live-workspace) .recap button {
+:is(.ah.shell, .live-workspace) .ledger > div button,
+:is(.ah.shell, .live-workspace) .eventNotes .reportLink {
+  font: 400 14px/1.5 var(--st-type);
+  color: var(--st-link);
+}
+:is(.ah.shell, .live-workspace) .ledger > button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1.1fr) minmax(0, 1.6fr) 22px;
+  align-items: center;
+  width: 100%;
+  padding: 19px 2px;
+  min-height: 68px;
   font-size: 14px;
-  gap: 8px;
-  color: #b7b7be;
-  min-height: 44px;
+  gap: 13px;
+  color: #b9bcbd;
+  border-bottom: 1px solid var(--st-edge);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
-.recap button:last-child {
-  margin-left: auto;
+:is(.ah.shell, .live-workspace) .ledger > button.withTag {
+  grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.7fr) minmax(70px, 0.65fr) 22px;
 }
-.recap b {
-  font-weight: 550;
-  color: white;
+.ledger > button > span:first-child {
+  font: 12px var(--st-mono);
+  color: #909597;
+}
+.ledger > button > span:last-child {
+  text-align: right;
+  font-size: 19px;
+}
+:is(.ah.shell, .live-workspace) .ledger > button b {
+  font-weight: 500;
+  color: var(--st-ink);
+  font-size: 16px;
+}
+.ledger [data-state='Flagged'] {
+  color: #f6b48a;
+}
+:is(.ah.shell, .live-workspace) :is(.eventNotes, .ledger) > button:hover {
+  color: var(--st-link);
+  background: #ffffff04;
+}
+.eventNotes {
+  border-left: 1px solid var(--st-edge);
+  padding-left: clamp(20px, 2vw, 34px);
+}
+.eventNotes dl {
+  margin: 17px 0 35px;
+}
+.eventNotes dl > div,
+.eventNotes button {
+  font-size: 14px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--st-edge);
+  width: 100%;
+  min-height: 45px;
+}
+.eventNotes dl > div {
+  padding-block: 11px;
+  align-items: baseline;
+}
+.eventNotes dt,
+.eventNotes button {
+  color: var(--st-mute);
+}
+.eventNotes dd {
+  margin: 0;
+  text-align: right;
+}
+.eventNotes dd,
+.eventNotes button b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  color: var(--st-ink);
+}
+.eventNotes h3 + button {
+  margin-top: 14px;
+}
+.eventNotes button.reportLink {
+  border: 0;
+  margin-top: 10px;
 }
 .moduleMap {
-  border-top: 1px solid #37373c;
-  padding: 14px 0;
+  border-top: 1px solid var(--st-edge);
+  margin-top: 32px;
+  padding-top: 10px;
 }
-.moduleMap summary {
+.moduleMap summary,
+.reportDetails summary {
   cursor: pointer;
-  line-height: 32px;
-  color: #cbcbd3;
   font-size: 14px;
+  color: var(--st-link);
+  padding-block: 11px;
 }
 .moduleMap[open] summary {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .live-workspace .moduleMap nav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
 }
-.live-workspace .moduleMap nav a.bg-zinc-800 {
-  border-radius: 8px;
+@media (max-width: 1100px) {
+  .eventDesk {
+    grid-template-columns: minmax(0, 1fr) 212px;
+    column-gap: 24px;
+  }
+  .eventNotes {
+    padding-left: 20px;
+  }
 }
-@media (max-width: 820px) {
+@media (max-width: 850px) {
   .eventDesk {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 14px;
+    row-gap: 28px;
   }
-  .roadmap {
-    grid-column: auto;
-    grid-row: 3;
-  }
-  .recap {
-    gap: 6px 18px;
-  }
-  .recap button:last-child {
-    margin-left: 0;
-  }
-}
-@media (max-width: 600px) {
-  .ah.shell article {
-    padding: 22px 15px 70px;
+  .eventNotes {
+    border: none;
+    padding: 0;
   }
   .ah.shell .heading {
-    gap: 13px;
-    margin-bottom: 18px;
+    margin-bottom: 24px;
   }
   .ah.shell .heading > .push {
     margin-left: 0;
-    gap: 8px;
   }
-  .ah.shell .heading > .push .btn {
-    padding: 9px 11px;
-    min-height: 42px;
+  .ah.shell .heading .push .btn:not(.primary):first-child {
+    border-color: var(--st-edge);
   }
-  .focusTask > div {
-    max-width: none;
+  :is(.ah.shell, .live-workspace) .brief {
+    margin-bottom: 32px;
   }
-  :is(.ah.shell, .live-workspace) .focusTask .engraving {
-    width: 116px;
-    top: 22px;
-    right: -15px;
-    opacity: 0.65;
+}
+@media (max-width: 650px) {
+  .ah.shell header {
+    height: 55px;
+    gap: 14px;
+    padding-inline: 17px;
   }
-  :is(.ah.shell, .live-workspace) .focusTask > div > h2:not(.small) {
-    margin-top: 30px;
+  .ah.shell header .search {
+    padding: 5px;
+    border: 0;
   }
-  .workList > div {
-    flex-wrap: wrap;
+  .ah.shell article {
+    padding: 25px 18px 70px;
   }
-  .ah.shell .panel {
-    padding: 16px;
+  .ah.shell .heading h1 {
+    font-size: 30px;
   }
-  .ah.shell .item.row {
-    flex-wrap: wrap;
+  .ah.shell .heading > .row {
+    gap: 6px;
   }
-  .ah.shell .item.row > .push {
-    max-width: 100%;
+  .ah.shell .heading > .row .btn {
+    padding-inline: 11px;
   }
-  .ah.shell :is(.btn, input, select) {
-    min-height: 42px;
+  :is(.ah.shell, .live-workspace) .stages {
+    gap: 17px;
+    overflow: auto;
+    scrollbar-width: thin;
   }
-  .ah.shell main header .btn {
-    min-height: 36px;
+  :is(.ah.shell, .live-workspace) .stages button {
+    flex: none;
+    font-size: 13px;
+    padding-block: 12px;
+    gap: 4px;
+  }
+  .stages button span {
+    display: none;
+  }
+  :is(.ah.shell, .live-workspace) .stages button[aria-current] {
+    box-shadow: inset 0 -2px var(--st-blue);
+  }
+  :is(.ah.shell, .live-workspace) .brief {
+    gap: 16px;
+    display: block;
+  }
+  :is(.ah.shell, .live-workspace) .brief button {
+    margin-top: 17px;
+  }
+  :is(.ah.shell, .live-workspace) .brief .eyebrow {
+    margin-bottom: 7px;
+  }
+  :is(.ah.shell, .live-workspace) .ledger > button,
+  :is(.ah.shell, .live-workspace) .ledger > button.withTag {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    gap: 3px 9px;
+    padding: 15px 0;
+  }
+  .ledger > button > span:first-child {
+    display: none;
+  }
+  .ledger > button > b {
+    grid-column: 1;
+  }
+  .ledger > button > span:nth-child(3) {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+  .ledger > button > span:last-child {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .ledger > button > [data-state] {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ah.shell aside .nav {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -458,47 +489,60 @@
   }
 }
 
-.ah.auth {
-  position: relative;
-  background: #eeede6;
-  isolation: isolate;
-  overflow: hidden;
+.ah.shell .nav.mobileTour {
+  display: none;
 }
-.ah.auth .panel {
-  border-radius: 17px;
-  box-shadow: 0 24px 60px #201e2520;
+.ah.shell .pill:is(.good, .wait, .bad) {
+  background: none;
 }
-.ah.auth .btn:not(.st-jump) {
-  border-radius: 10px;
-}
-.ah.auth .engraving {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 115vw;
-  height: auto;
-  z-index: -1;
-  transform: translate(-50%, -50%) rotate(-10deg);
-  stroke-width: 0.5;
-  color: #8477b7;
-}
-.ah.picker {
-  background: #19191b;
-}
-.ah.picker .local-choice {
-  background: #242427;
-}
-.ah.picker .local-choice:is(:hover, :focus-visible, .st-picked) {
-  background: #baaaff;
-}
-@media (max-width: 600px) {
-  .ah.auth .panel {
-    padding: 25px;
+@media (max-width: 1100px) {
+  .ah.shell .nav.mobileTour {
+    display: flex;
   }
-  .ah.auth .engraving {
-    width: 170vw;
+}
+@media (max-width: 385px) {
+  :is(.ah.shell, .live-workspace) .stages {
+    gap: 11px;
+    justify-content: space-between;
   }
-  .ah.auth input {
-    font-size: 16px;
+}
+
+.ah.shell .summary.rubricWeights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ah.shell .summary.rubricWeights > div {
+  padding-inline: 4px;
+  font-size: 13px;
+}
+.ah.shell .rubricGuide {
+  margin: 0 0 24px;
+  border-block: 1px solid var(--st-edge);
+  padding: 12px 0;
+}
+.ah.shell article:is([data-page='registrations'], [data-page='users']) .item > .push {
+  margin-left: auto;
+}
+.ah.shell .panel input.filter {
+  border-radius: 4px;
+  background: var(--st-surface);
+  max-width: min(100%, 420px);
+  border-color: #424546;
+}
+@media (max-width: 760px) {
+  .ah.shell .heading .push:has(label) {
+    width: 100%;
+    align-items: flex-end;
+  }
+  .ah.shell .heading .push label {
+    flex: 1;
+    min-width: 0;
+  }
+  .ah.shell .heading .push label select {
+    min-width: 0;
+    width: 100%;
+    height: 42px;
+  }
+  .ah.shell .heading .push:has(label) .btn {
+    height: 42px;
   }
 }

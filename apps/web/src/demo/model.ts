@@ -2,7 +2,7 @@ export const roles = ['Organizer', 'Participant', 'Judge', 'Admin'] as const;
 export type Role = (typeof roles)[number];
 export const names = ['Aarav Mehta', 'Mira Shah', 'Rohan Kapoor', 'Anya Roy'];
 export const tracks = ['AI & ML', 'Developer tools', 'Climate', 'Health', 'Open innovation'];
-export const colors = ['#baa6ff', '#ffc344', '#24ceab', '#61aaff', '#d8ed6a'];
+export const colors = ['#4783ff', '#91bfff', '#8dc6be', '#808b9c', '#dad6ca'];
 export const weights = [40, 35, 25];
 export const criteria = ['Innovation', 'Execution', 'Impact'];
 export const score = (p: Project) =>

@@ -37,9 +37,8 @@ export function Status({ value }: { value: string }) {
   );
 }
 export function Avatar({ name, i = 0 }: { name: string; i?: number }) {
-  const c = colors[i % 5];
   return (
-    <span aria-hidden="true" className="avatar" style={{ background: c + '22', color: c }}>
+    <span aria-hidden="true" className="avatar">
       {initials(name)}
     </span>
   );
@@ -221,14 +220,14 @@ export function Metrics({ event: e, go }: { event: EventData; go: (s: string) =>
             <svg viewBox="0 0 600 160" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop stopColor="#b9a6ff" stopOpacity=".38" />
-                  <stop offset="1" stopColor="#b9a6ff" stopOpacity=".01" />
+                  <stop stopColor="#719eff" stopOpacity=".38" />
+                  <stop offset="1" stopColor="#719eff" stopOpacity=".01" />
                 </linearGradient>
               </defs>
               <path d={path(series, max) + ' L600 160H0Z'} fill="url(#fill)" />
               <path
                 d={path(series, max)}
-                stroke="#b9a6ff"
+                stroke="#719eff"
                 strokeWidth="2.5"
                 fill="none"
                 vectorEffect="non-scaling-stroke"
@@ -324,7 +323,7 @@ export function Dashboard({
               cases.length === 1
                 ? 'One project needs review'
                 : cases.length + ' projects need review',
-              'Check the evidence and clear eligible entries for judging. Flagged projects appear first.',
+              'Review flagged entries first, then clear eligible projects for judging.',
               'Review projects',
               'Integrity',
             ]
@@ -366,7 +365,7 @@ export function Dashboard({
       dates={[date(e.date), date(e.end)]}
       totals={[e.people.length, e.teams.length, e.projects.length]}
       task={{
-        label: published ? 'After the event' : 'Up next',
+        label: published ? 'After the event' : 'Your next action',
         title: task[0],
         detail: task[1],
         cta: task[2],
@@ -400,7 +399,8 @@ export function Dashboard({
           more={{ title: 'All submissions', act: () => go('Submissions') }}
           items={queue.slice(0, 3).map((p) => ({
             name: p.title,
-            info: p.team + ' · ' + (cases.length ? p.review : p.judge || 'No judge'),
+            info: p.team + ' · ' + p.track,
+            tag: cases.length ? p.review : p.judge || 'No judge',
             act: () => open(p),
           }))}
         />

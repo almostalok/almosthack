@@ -1,39 +1,22 @@
 'use client';
 import React, { useEffect, useState, useRef } from 'react';
 import {
-  LayoutGrid,
   Trophy,
   Users,
-  Boxes,
-  FolderGit2,
-  ShieldCheck,
-  Scale,
-  BarChart3,
-  Megaphone,
   Settings,
   Bell,
   Search,
   ArrowRight,
   ChevronDown,
   ChevronsUpDown,
-  Plus,
   Menu,
   X,
-  Building2,
-  History,
   Medal,
-  UserRound,
-  SlidersHorizontal,
-  BookOpen,
   GitBranch,
-  ClipboardList,
-  Layers,
-  Compass,
   ArrowUpRight,
   Check,
   PanelLeft,
   Download,
-  FileBadge,
 } from 'lucide-react';
 import {
   initial,
@@ -66,34 +49,32 @@ import {
   exportRows,
 } from './workflows';
 
-const icons = {
-  Overview: LayoutGrid,
-  Hackathons: Trophy,
-  Discover: Compass,
-  Organizations: Building2,
-  Registrations: ClipboardList,
-  Teams: Boxes,
-  Submissions: FolderGit2,
-  Integrity: ShieldCheck,
-  Judges: Users,
-  Judging: Scale,
-  Results: Medal,
-  Analytics: BarChart3,
-  Announcements: Megaphone,
-  'Audit log': History,
-  Certificates: FileBadge,
-  Configuration: SlidersHorizontal,
-  Rules: BookOpen,
-  Tracks: Layers,
-  Workspace: LayoutGrid,
-  Repositories: GitBranch,
-  Leaderboard: Trophy,
-  Users: Users,
-  Settings: Settings,
-  Profile: UserRound,
-  Notifications: Bell,
-};
-type Page = keyof typeof icons;
+type Page =
+  | 'Overview'
+  | 'Hackathons'
+  | 'Discover'
+  | 'Organizations'
+  | 'Registrations'
+  | 'Teams'
+  | 'Submissions'
+  | 'Integrity'
+  | 'Judges'
+  | 'Judging'
+  | 'Results'
+  | 'Analytics'
+  | 'Announcements'
+  | 'Audit log'
+  | 'Certificates'
+  | 'Configuration'
+  | 'Rules'
+  | 'Tracks'
+  | 'Workspace'
+  | 'Repositories'
+  | 'Leaderboard'
+  | 'Users'
+  | 'Settings'
+  | 'Profile'
+  | 'Notifications';
 const nav: Page[][] = [
   [
     'Overview',
@@ -398,9 +379,9 @@ export default function Experience({
   function project(p: Project) {
     dialog('Project details', p.team);
   }
-  function enter(i = 0, page = nav[i][0] as string) {
-    if (offline) go(page, i, 0);
-    else location.href = '/demo#/' + i + '/0/' + slug(page);
+  function enter(i = 0, page = nav[i][0] as string, index = 0) {
+    if (offline) go(page, i, index);
+    else location.href = '/demo#/' + i + '/' + index + '/' + slug(page);
   }
   if (home) return <Landing enter={enter} offline={offline} />;
   const act = (text: string, click: () => void, primary = false, disabled = false) => (
@@ -510,7 +491,7 @@ export default function Experience({
           return (
             <div className="personalDesk">
               <Focus
-                label="Administration"
+                label={d.suspended.length ? 'Suspended accounts' : 'Permissions'}
                 title="Workspace access"
                 detail={
                   d.suspended.length
@@ -580,7 +561,7 @@ export default function Experience({
         return (
           <div className="personalDesk">
             <Focus
-              label={e.name}
+              label={mine || published || !open ? 'Project status' : 'Next step'}
               title={
                 published
                   ? 'Results are live'
@@ -895,7 +876,10 @@ export default function Experience({
       case 'Judging':
         return (
           <>
-            {rubric}
+            <details className="moduleMap rubricGuide">
+              <summary>Scoring weights</summary>
+              {rubric}
+            </details>
             {card(
               judge ? 'My assignments' : 'Project evaluations',
               projectList(judge ? assigned : e.projects)
@@ -1226,7 +1210,7 @@ export default function Experience({
   }
   const rubric = card(
     'Judging rubric',
-    <div className="summary">
+    <div className="summary rubricWeights">
       {criteria.map((x, i) => (
         <div key={x}>
           <strong>{weights[i]}%</strong>
@@ -2022,7 +2006,6 @@ export default function Experience({
   }
   const links = (pages: Page[]) =>
     pages.map((n) => {
-      const Icon = icons[n];
       return (
         <button
           aria-current={page === n ? 'page' : undefined}
@@ -2030,7 +2013,6 @@ export default function Experience({
           key={n}
           onClick={() => go(n)}
         >
-          <Icon />
           {n}
           {n === 'Integrity' &&
             e.projects.some((p) => p.review === 'Pending' || p.review === 'Flagged') && (
@@ -2052,9 +2034,6 @@ export default function Experience({
           <Brand />
         </button>
         <button className="switch row" onClick={() => dialog('Switch event')}>
-          <span className="tile">
-            <Layers />
-          </span>
           <span>
             {e.name}
             <small>{e.org}</small>
@@ -2072,8 +2051,14 @@ export default function Experience({
             ) : null;
           })}
           <small>System</small>
-          <button className="nav" onClick={() => dialog('Demo tour')}>
-            <Compass />
+
+          <button
+            className="nav mobileTour"
+            onClick={() => {
+              toggle(false);
+              dialog('Demo tour');
+            }}
+          >
             Demo tour
           </button>
           {links(['Settings'])}
@@ -2100,14 +2085,13 @@ export default function Experience({
             <Menu />
           </button>
           <span className="crumb">
-            {e.name} <span>/</span> {page}
+            {roles[r]} <span>/</span> {page}
           </span>
           <button aria-label="Search workspace" className="search" onClick={() => dialog('Search')}>
             <Search /> <span>Search workspace</span>
             <kbd>Ctrl K</kbd>
           </button>
           <button className="tour" onClick={() => dialog('Demo tour')}>
-            <Compass />
             Demo tour
           </button>
           <button aria-label="Notifications" className="bell" onClick={() => go('Notifications')}>
@@ -2115,12 +2099,11 @@ export default function Experience({
             {me.alerts && (d.read[d.index * 4 + r] || 0) < news.length && <i />}
           </button>
           <button className="btn" onClick={() => dialog('Switch role')}>
-            <span className="demo">Demo</span>
             {roles[r]}
             <ChevronDown />
           </button>
         </header>
-        <article data-page={slug(page)}>
+        <article data-page={slug(page)} data-role={roles[r]}>
           <div className="heading row wrap">
             <div>
               <div className="row">
@@ -2138,18 +2121,22 @@ export default function Experience({
                 )}
               </div>
               <p>
-                {admin ? 'Platform administration' : page === 'Overview' && org ? e.org : e.name}
+                {admin
+                  ? page === 'Overview'
+                    ? d.events.length + ' events'
+                    : 'Administration'
+                  : page === 'Overview' && org
+                    ? e.org
+                    : e.name}
               </p>
             </div>
             <div className="push row wrap">
               {org && page === 'Overview' && (
                 <>
                   <button className="btn" onClick={() => go('Configuration')}>
-                    <Settings />
                     Manage event
                   </button>
                   <button className="btn" onClick={() => dialog('New hackathon')}>
-                    <Plus />
                     New hackathon
                   </button>
                 </>

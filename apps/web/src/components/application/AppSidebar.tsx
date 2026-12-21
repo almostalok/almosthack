@@ -130,12 +130,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                     )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        className={cn(
-                          'w-4 h-4 shrink-0',
-                          isActive ? 'text-[#028051]' : 'text-[#6D7068]'
-                        )}
-                      />
+                      {isCollapsed && (
+                        <Icon
+                          className={cn(
+                            'w-4 h-4 shrink-0',
+                            isActive ? 'text-[#028051]' : 'text-[#6D7068]'
+                          )}
+                        />
+                      )}
                       {!isCollapsed && <span className="truncate font-body">{item.label}</span>}
                     </div>
 

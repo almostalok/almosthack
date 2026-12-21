@@ -86,8 +86,7 @@ export const CertificateManagementView: React.FC<CertificateManagementViewProps>
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Issue, manage, and verify official participant and winner credentials using the public
-              registry.
+              Issue awards or look up a certificate by its verification code.
             </p>
           </div>
 

@@ -88,8 +88,8 @@ export const AuditLogManagementView: React.FC<AuditLogManagementViewProps> = ({
             </div>
             <p className="text-xs text-[#6D7068] font-body">
               {isGlobal
-                ? 'Immutable, append-only operational audit trail across all organizations and hackathons.'
-                : 'Cryptographically verifiable, immutable history of actions, configuration shifts, and scoring events.'}
+                ? 'See who changed an organization or event and when.'
+                : 'Trace changes to event settings, submissions and scores.'}
             </p>
           </div>
 

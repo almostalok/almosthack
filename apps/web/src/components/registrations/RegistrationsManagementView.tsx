@@ -110,7 +110,7 @@ export const RegistrationsManagementView: React.FC<RegistrationsManagementViewPr
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Review builder applications, triage admission statuses, and manage team associations.
+              Review applications and check team membership.
             </p>
           </div>
 

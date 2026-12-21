@@ -20,8 +20,16 @@ export default function CreateOrganizationPage() {
 
   // Auto-slug generator preview helper
   const generatedSlugPreview = slug.trim()
-    ? slug.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    : name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    ? slug
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    : name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
 
   const createMutation = useMutation({
     mutationFn: async (payload: {
@@ -76,7 +84,7 @@ export default function CreateOrganizationPage() {
             Create New Organization
           </h1>
           <p className="text-xs text-zinc-400 font-mono mt-0.5">
-            Establish a persistent organization domain to organize hackathons and manage team members.
+            Give your team a shared place to host hackathons.
           </p>
         </div>
       </div>
@@ -91,7 +99,10 @@ export default function CreateOrganizationPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 space-y-5 backdrop-blur">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 space-y-5 backdrop-blur"
+      >
         {/* Name Input */}
         <div>
           <label className="block text-xs font-mono font-semibold text-zinc-300 mb-1.5">
@@ -113,9 +124,7 @@ export default function CreateOrganizationPage() {
             Organization Slug <span className="text-zinc-500 font-normal">(Optional)</span>
           </label>
           <div className="relative flex items-center">
-            <span className="absolute left-3 text-xs font-mono text-zinc-500">
-              /
-            </span>
+            <span className="absolute left-3 text-xs font-mono text-zinc-500">/</span>
             <input
               type="text"
               placeholder="e.g. stride-community"

@@ -116,7 +116,7 @@ export const TeamsManagementView: React.FC<TeamsManagementViewProps> = ({ hackat
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Manage participant squads, balance team sizing, and assign unallocated builders.
+              Check team sizes and find a place for participants without a team.
             </p>
           </div>
 

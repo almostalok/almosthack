@@ -104,8 +104,7 @@ export const SubmissionsManagementView: React.FC<SubmissionsManagementViewProps>
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Audit code repositories, review project artifacts, verify checklists, and prepare
-              entries for judging.
+              Check each project and its repository before sending it to the judges.
             </p>
           </div>
 

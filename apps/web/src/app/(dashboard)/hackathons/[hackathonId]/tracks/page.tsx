@@ -12,12 +12,10 @@ import {
   Layers,
   Edit2,
   Trash2,
-  Lock,
   AlertCircle,
   CheckCircle2,
   ArrowUp,
   ArrowDown,
-  Target,
   Sparkles,
   ExternalLink,
 } from 'lucide-react';
@@ -72,9 +70,7 @@ export default function HackathonTracksPage() {
 
   const effectiveStatus = lifecycle?.hackathonStatus || hackathon?.status;
   const isLocked =
-    effectiveStatus === 'LIVE' ||
-    effectiveStatus === 'COMPLETED' ||
-    effectiveStatus === 'ARCHIVED';
+    effectiveStatus === 'LIVE' || effectiveStatus === 'COMPLETED' || effectiveStatus === 'ARCHIVED';
 
   // Mutations
   const createTrackMutation = useMutation({
@@ -199,7 +195,7 @@ export default function HackathonTracksPage() {
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="max-w-6xl mx-auto space-y-6 trackList">
       {/* Breadcrumbs & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -211,7 +207,6 @@ export default function HackathonTracksPage() {
             ]}
           />
           <h1 className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-            <Layers className="h-8 w-8 text-indigo-400" />
             Hackathon Tracks
           </h1>
         </div>
@@ -255,18 +250,9 @@ export default function HackathonTracksPage() {
 
       {/* Lifecycle Locking Warning */}
       {isLocked && (
-        <div className="p-5 rounded-xl border border-amber-500/30 bg-amber-950/30 flex items-start gap-4">
-          <Lock className="h-6 w-6 text-amber-400 mt-0.5 shrink-0" />
-          <div>
-            <h4 className="font-semibold text-amber-200 text-base">
-              Track Structure Locked ({effectiveStatus})
-            </h4>
-            <p className="text-amber-300/80 text-sm mt-1">
-              Tracks and challenges cannot be added, edited, deleted, or reordered while the hackathon is in{' '}
-              <span className="font-semibold text-amber-200">{effectiveStatus}</span> status to maintain competition integrity.
-            </p>
-          </div>
-        </div>
+        <p className="text-sm text-amber-200 border-l-2 border-amber-500 pl-3">
+          Tracks and challenges are read-only while the event is {effectiveStatus.toLowerCase()}.
+        </p>
       )}
 
       {/* Tracks List */}
@@ -295,17 +281,15 @@ export default function HackathonTracksPage() {
             {tracks.map((track, index) => (
               <Card
                 key={track.id}
-                className="p-6 border-neutral-800/80 bg-neutral-900/60 hover:border-neutral-700/80 transition-all rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6"
+                className="trackRow flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-neutral-800 text-neutral-300 text-xs font-bold flex items-center justify-center border border-neutral-700">
-                      #{track.displayOrder || index + 1}
+                    <span className="text-xs text-neutral-400 font-mono">
+                      {String(index + 1).padStart(2, '0')}
                     </span>
                     <h3 className="text-lg font-bold text-white tracking-tight">{track.name}</h3>
-                    <Badge variant="outline" className="text-neutral-400 font-mono text-xs border-neutral-700">
-                      /{track.slug}
-                    </Badge>
+
                     <Badge
                       className={
                         track.isActive
@@ -315,14 +299,16 @@ export default function HackathonTracksPage() {
                     >
                       {track.isActive ? 'ACTIVE' : 'INACTIVE'}
                     </Badge>
-                    <Badge className="bg-indigo-950/60 text-indigo-300 border-indigo-800/50 flex items-center gap-1.5">
-                      <Target className="h-3 w-3" />
-                      {track.challengesCount ?? 0} {track.challengesCount === 1 ? 'Challenge' : 'Challenges'}
-                    </Badge>
+                    <span className="text-sm text-neutral-400">
+                      {track.challengesCount ?? 0}{' '}
+                      {track.challengesCount === 1 ? 'Challenge' : 'Challenges'}
+                    </span>
                   </div>
 
                   {track.shortDescription && (
-                    <p className="text-neutral-300 text-sm line-clamp-2">{track.shortDescription}</p>
+                    <p className="text-neutral-300 text-sm line-clamp-2">
+                      {track.shortDescription}
+                    </p>
                   )}
                 </div>
 
@@ -356,7 +342,6 @@ export default function HackathonTracksPage() {
                     onClick={() => router.push(`/hackathons/${hackathonId}/tracks/${track.id}`)}
                     className="bg-indigo-950/40 hover:bg-indigo-900/60 border-indigo-800/50 text-indigo-200 text-sm font-medium"
                   >
-                    <Target className="h-4 w-4 mr-2" />
                     Manage Challenges
                   </Button>
 

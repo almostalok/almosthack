@@ -85,8 +85,7 @@ export const ResultsManagementView: React.FC<ResultsManagementViewProps> = ({ ha
               </span>
             </div>
             <p className="text-xs text-[#6D7068] font-body">
-              Finalize calibrated judging outcomes, allocate award prizes, and publish the verified
-              leaderboard.
+              Review the scores, assign prizes and publish the standings.
             </p>
           </div>
 

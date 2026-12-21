@@ -1,15 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  Search,
-  CheckCircle2,
-  Clock,
-  FileCode2,
-  AlertTriangle,
-  ChevronRight,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Search, CheckCircle2, Clock, FileCode2, AlertTriangle, ChevronRight } from 'lucide-react';
 import { JudgeAssignmentEntity } from '@almosthack/types';
 import { JudgeFilterState, JudgeAssignmentStatus } from './judge-types';
 
@@ -70,6 +62,7 @@ export const JudgeAssignmentList: React.FC<JudgeAssignmentListProps> = ({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6D7068]" />
           <input
             type="text"
+            aria-label="Search assigned projects"
             value={filters.search}
             onChange={(e) => onUpdateFilters({ search: e.target.value })}
             placeholder="Search project title, team, track..."
@@ -89,9 +82,10 @@ export const JudgeAssignmentList: React.FC<JudgeAssignmentListProps> = ({
           ).map((tab) => (
             <button
               key={tab.id}
+              aria-pressed={filters.status === tab.id}
               type="button"
               onClick={() => onUpdateFilters({ status: tab.id })}
-              className={`px-2.5 py-1 rounded-[5px] transition-colors shrink-0 cursor-pointer ${
+              className={`judgeFilter px-2.5 py-1 rounded-[5px] transition-colors shrink-0 cursor-pointer ${
                 filters.status === tab.id
                   ? 'bg-[#028051] text-white'
                   : 'bg-[#FFFDF8] border border-[#DCDDD3] text-[#6D7068] hover:text-[#171914]'
@@ -115,37 +109,37 @@ export const JudgeAssignmentList: React.FC<JudgeAssignmentListProps> = ({
             const isActive = asgn.id === activeAssignmentId;
 
             return (
-              <div
+              <button
+                type="button"
                 key={asgn.id}
+                className="assignmentRow"
+                aria-pressed={isActive}
                 onClick={() => onSelectAssignment(asgn.id)}
-                className={`p-3.5 rounded-[8px] border transition-all cursor-pointer space-y-2 ${
-                  isActive
-                    ? 'bg-[#FFFDF8] border-[#028051] shadow-xs ring-1 ring-[#028051]'
-                    : 'bg-[#FFFDF8] border-[#DCDDD3] hover:border-[#6D7068]'
-                }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-heading font-extrabold text-xs text-[#171914] leading-snug line-clamp-2">
+                {' '}
+                <span className="flex items-start justify-between gap-2">
+                  <b className="font-heading font-extrabold text-xs text-[#171914] leading-snug line-clamp-2">
                     {asgn.submission?.title || 'Untitled Project'}
-                  </h4>
+                  </b>
                   <ChevronRight
                     className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
                       isActive ? 'text-[#028051]' : 'text-[#6D7068]'
                     }`}
                   />
-                </div>
-
-                <div className="text-[11px] font-mono text-[#6D7068] truncate">
-                  Team: <span className="text-[#171914] font-bold">{asgn.submission?.team?.name || 'Solo Builder'}</span>
-                </div>
-
-                <div className="flex items-center justify-between gap-1 pt-1 border-t border-[#DCDDD3]/60">
+                </span>
+                <span className="text-xs font-mono text-[#6D7068] truncate">
+                  Team:{' '}
+                  <span className="text-[#171914] font-bold">
+                    {asgn.submission?.team?.name || 'Solo Builder'}
+                  </span>
+                </span>
+                <span className="flex items-center justify-between gap-1 pt-1">
                   <span className="text-[10px] font-mono text-[#6D7068] truncate max-w-[120px]">
                     {asgn.submission?.track?.name || 'General Track'}
                   </span>
                   {getStatusBadge(asgn.status)}
-                </div>
-              </div>
+                </span>
+              </button>
             );
           })
         )}

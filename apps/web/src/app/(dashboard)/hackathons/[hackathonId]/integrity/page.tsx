@@ -73,11 +73,13 @@ export default function HackathonIntegrityPage() {
   });
 
   // Fetch Integrity Analyses
-  const { data: analyses = [], isLoading: isLoadingAnalyses } = useQuery<IntegrityAnalysisEntity[]>({
-    queryKey: ['hackathon-integrity-analyses', hackathonId],
-    queryFn: () => apiClient.getHackathonIntegrityAnalyses(hackathonId),
-    enabled: !!hackathonId,
-  });
+  const { data: analyses = [], isLoading: isLoadingAnalyses } = useQuery<IntegrityAnalysisEntity[]>(
+    {
+      queryKey: ['hackathon-integrity-analyses', hackathonId],
+      queryFn: () => apiClient.getHackathonIntegrityAnalyses(hackathonId),
+      enabled: !!hackathonId,
+    }
+  );
 
   // Start Analysis Mutation
   const startAnalysisMutation = useMutation({
@@ -99,8 +101,15 @@ export default function HackathonIntegrityPage() {
 
   // Confirm Finding Mutation
   const confirmFindingMutation = useMutation({
-    mutationFn: ({ findingId, reason, notes }: { findingId: string; reason: string; notes?: string }) =>
-      apiClient.confirmIntegrityFinding(findingId, { reason, notes }),
+    mutationFn: ({
+      findingId,
+      reason,
+      notes,
+    }: {
+      findingId: string;
+      reason: string;
+      notes?: string;
+    }) => apiClient.confirmIntegrityFinding(findingId, { reason, notes }),
     onSuccess: (updated) => {
       setSelectedFinding(updated);
       setReviewModalOpen(false);
@@ -115,8 +124,15 @@ export default function HackathonIntegrityPage() {
 
   // Dismiss Finding Mutation
   const dismissFindingMutation = useMutation({
-    mutationFn: ({ findingId, reason, notes }: { findingId: string; reason: string; notes?: string }) =>
-      apiClient.dismissIntegrityFinding(findingId, { reason, notes }),
+    mutationFn: ({
+      findingId,
+      reason,
+      notes,
+    }: {
+      findingId: string;
+      reason: string;
+      notes?: string;
+    }) => apiClient.dismissIntegrityFinding(findingId, { reason, notes }),
     onSuccess: (updated) => {
       setSelectedFinding(updated);
       setReviewModalOpen(false);
@@ -200,11 +216,11 @@ export default function HackathonIntegrityPage() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-6 w-6 text-primary" />
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Integrity, Plagiarism & Forensics
+                Submission integrity
               </h1>
             </div>
             <p className="text-sm text-muted-foreground">
-              Deterministic code similarity and structural overlap analysis for submissions.
+              Compare flagged submissions before deciding whether to clear them.
             </p>
           </div>
         </div>
@@ -212,9 +228,10 @@ export default function HackathonIntegrityPage() {
         <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
           <Info className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold">NON-NEGOTIABLE PRINCIPLE: DETECTION ≠ GUILT.</span> The integrity
-            engine produces observational similarity signals and evidence, NEVER disciplinary verdicts. Only
-            authorized human organizers may review evidence and take disciplinary action.
+            <span className="font-semibold">NON-NEGOTIABLE PRINCIPLE: DETECTION ≠ GUILT.</span> The
+            integrity engine produces observational similarity signals and evidence, NEVER
+            disciplinary verdicts. Only authorized human organizers may review evidence and take
+            disciplinary action.
           </div>
         </div>
       </div>
@@ -239,7 +256,9 @@ export default function HackathonIntegrityPage() {
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Confirmed Similarities</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              Confirmed Similarities
+            </span>
             <ShieldAlert className="h-4 w-4 text-destructive" />
           </div>
           <p className="mt-2 text-2xl font-bold">
@@ -248,7 +267,9 @@ export default function HackathonIntegrityPage() {
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Dismissed (False Positives)</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              Dismissed (False Positives)
+            </span>
             <ShieldCheck className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 text-2xl font-bold">
@@ -308,7 +329,9 @@ export default function HackathonIntegrityPage() {
             <Card className="p-8 text-center text-muted-foreground">
               <ShieldCheck className="mx-auto h-8 w-8 text-emerald-500 mb-2" />
               <p className="text-sm font-medium">No integrity findings detected.</p>
-              <p className="text-xs">Run analysis on eligible submissions to check for potential similarity.</p>
+              <p className="text-xs">
+                Run analysis on eligible submissions to check for potential similarity.
+              </p>
             </Card>
           ) : (
             <div className="rounded-md border border-border overflow-hidden bg-card">
@@ -405,7 +428,9 @@ export default function HackathonIntegrityPage() {
                         </td>
                         <td className="p-3">
                           {analysis ? (
-                            <Badge variant={analysis.status === 'COMPLETED' ? 'default' : 'outline'}>
+                            <Badge
+                              variant={analysis.status === 'COMPLETED' ? 'default' : 'outline'}
+                            >
                               {analysis.status}
                             </Badge>
                           ) : (
@@ -413,7 +438,9 @@ export default function HackathonIntegrityPage() {
                           )}
                         </td>
                         <td className="p-3 text-xs text-muted-foreground">
-                          {analysis?.startedAt ? new Date(analysis.startedAt).toLocaleString() : '—'}
+                          {analysis?.startedAt
+                            ? new Date(analysis.startedAt).toLocaleString()
+                            : '—'}
                         </td>
                         <td className="p-3 text-right">
                           <Button
@@ -464,7 +491,8 @@ export default function HackathonIntegrityPage() {
               <div>
                 <span className="text-muted-foreground">Target Submission:</span>
                 <div className="font-semibold text-foreground">
-                  {selectedFinding.comparisonSubmission?.title || selectedFinding.comparisonSubmissionId}
+                  {selectedFinding.comparisonSubmission?.title ||
+                    selectedFinding.comparisonSubmissionId}
                 </div>
               </div>
               <div>
@@ -486,10 +514,17 @@ export default function HackathonIntegrityPage() {
               <h3 className="text-sm font-semibold text-foreground">Matched Files & Fragments</h3>
               {selectedFinding.evidence && selectedFinding.evidence.length > 0 ? (
                 selectedFinding.evidence.map((ev) => (
-                  <div key={ev.id} className="rounded-lg border border-border p-3 space-y-2 text-xs">
+                  <div
+                    key={ev.id}
+                    className="rounded-lg border border-border p-3 space-y-2 text-xs"
+                  >
                     <div className="flex items-center justify-between font-mono text-muted-foreground">
-                      <span>Source: {ev.sourcePath} (L{ev.sourceStart}-{ev.sourceEnd})</span>
-                      <span>Target: {ev.targetPath} (L{ev.targetStart}-{ev.targetEnd})</span>
+                      <span>
+                        Source: {ev.sourcePath} (L{ev.sourceStart}-{ev.sourceEnd})
+                      </span>
+                      <span>
+                        Target: {ev.targetPath} (L{ev.targetStart}-{ev.targetEnd})
+                      </span>
                     </div>
                     {ev.sourceSnippet && (
                       <div className="rounded bg-muted p-2 font-mono text-[11px] overflow-x-auto">
@@ -561,7 +596,9 @@ export default function HackathonIntegrityPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg space-y-4">
             <h3 className="text-lg font-bold text-foreground">
-              {reviewAction === 'confirm' ? 'Confirm Potential Similarity' : 'Dismiss as False Positive'}
+              {reviewAction === 'confirm'
+                ? 'Confirm Potential Similarity'
+                : 'Dismiss as False Positive'}
             </h3>
             <p className="text-xs text-muted-foreground">
               {reviewAction === 'confirm'
@@ -576,7 +613,9 @@ export default function HackathonIntegrityPage() {
             )}
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-foreground">Reason (Required, min 5 chars):</label>
+              <label className="text-xs font-semibold text-foreground">
+                Reason (Required, min 5 chars):
+              </label>
               <textarea
                 value={reviewReason}
                 onChange={(e) => setReviewReason(e.target.value)}
@@ -586,7 +625,9 @@ export default function HackathonIntegrityPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-foreground">Internal Notes (Optional):</label>
+              <label className="text-xs font-semibold text-foreground">
+                Internal Notes (Optional):
+              </label>
               <input
                 type="text"
                 value={reviewNotes}

@@ -2,11 +2,17 @@
 
 A user returning to an event should recognize the event, see what needs their attention, and be able to resume work in one action. Home has one primary action. Counts serve a decision. Reports live behind Analytics. Keep destructive actions away from the main path.
 
+## Visual hierarchy
+
+The graphite canvas keeps attention on a single task. Use ivory for headings, pale blue for links, and electric blue for the next action and current position. Pair every status color with a label. Set names and instructions in IBM Plex Sans, with IBM Plex Mono for identifiers and step numbers.
+
+The organizer moves along five event stages. Show the outstanding task before the review list. Place dates and participation beside the queue on desktop, then below it on a phone. Use rows with separators for events, accounts, people and projects. Preserve columns where comparison matters, such as the score table. Keep navigation labels visible in the expanded sidebar.
+
 ## Entry and orientation
 
 | Screen | First decision | What follows |
 | --- | --- | --- |
-| Landing | Try the event or sign in | Role passes open the matching demo. A small project story explains handoffs. |
+| Landing | Try the event or sign in | Choose a role from the list or follow a project through registration, submission, review and release. Each step opens the matching demo screen. |
 | Sign in, registration, local account picker | Choose an identity | Identify the active account and event. Keep persistent local accounts separate from the browser demo. |
 | Event switcher, search, role menu | Locate the destination | Retain role and event context. Support keyboard and Escape. |
 | Hackathons, discovery | Find the active event or start one | Dates and status on the list, settings inside each event. |

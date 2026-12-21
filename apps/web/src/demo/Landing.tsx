@@ -1,30 +1,14 @@
-import React, { useState, useRef } from 'react';
-import {
-  motion,
-  MotionConfig,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  AnimatePresence,
-} from 'framer-motion';
-import {
-  ArrowUpRight,
-  ArrowRight,
-  ArrowDown,
-  ChevronRight,
-  ChevronLeft,
-  Check,
-  GitBranch,
-  GitCommitHorizontal,
-  Plus,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { Brand } from './Brand';
-import { Print } from './Print';
-import { roles, names } from './model';
+import { roles } from './model';
 import './press.css';
-
-const passes = ['#b4a2ff', '#e2f778', '#f7ae77', '#92d9ce'];
-const verbs = ['Run an event', 'Join a team', 'Review projects', 'Manage access'];
+const verbs = [
+  'Open registration, check entries and publish standings.',
+  'Form a team, link a repository and submit the final build.',
+  'Review assigned projects and score each criterion.',
+  'Manage members and check the organization’s events.',
+];
 const steps = [
   [
     'Open registration',
@@ -54,7 +38,7 @@ const steps = [
 const faq = [
   [
     'Can I try each role?',
-    'Yes. Choose an event pass to enter the demo. Switch roles from the top bar without losing your work.',
+    'Yes. Choose a role to enter the demo. Switch roles from the top bar without losing your work.',
   ],
   [
     'Where are demo changes saved?',
@@ -82,24 +66,16 @@ function Sample({ step }: { step: number }) {
           <p>Mira Shah · Developer tools</p>
           <div>
             <span>Studio North</span>
-            <strong>
-              <Check /> Registered
-            </strong>
+            <strong>Registered</strong>
           </div>
         </>
       ) : step === 1 ? (
         <>
           <h3>Orbit AI</h3>
-          <p>
-            <GitBranch /> studio-north / orbit
-          </p>
+          <p>studio-north / orbit</p>
           <div>
-            <span>
-              <GitCommitHorizontal /> 8c64a1f
-            </span>
-            <strong>
-              <Check /> Submitted
-            </strong>
+            <span>8c64a1f</span>
+            <strong>Submitted</strong>
           </div>
         </>
       ) : step === 2 ? (
@@ -134,222 +110,193 @@ function Sample({ step }: { step: number }) {
     </div>
   );
 }
+
+// Parallel lanes share two bend centres. Each successive radius changes by one lane width.
+function Track() {
+  const reduced = useReducedMotion();
+  return (
+    <svg viewBox="0 0 720 600" className="raceway" fill="none" aria-hidden="true">
+      <g transform="translate(350 300) rotate(-13) skewX(-10) translate(-350 -300)">
+        {Array.from({ length: 7 }, (_, i) => {
+          const offset = (i - 3) * 22,
+            a = 105 - offset,
+            b = 105 + offset;
+          const d = [
+            'M 920',
+            90 + offset,
+            'H 254 A',
+            a,
+            a,
+            0,
+            0,
+            0,
+            254,
+            300 - offset,
+            'H 482 A',
+            b,
+            b,
+            0,
+            0,
+            1,
+            482,
+            510 + offset,
+            'H -30',
+          ].join(' ');
+          return (
+            <g key={i}>
+              <motion.path
+                d={d}
+                stroke="#295eff"
+                strokeWidth="20.5"
+                initial={reduced ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 1.12, delay: 0.04 * i, ease: [0.25, 0.65, 0.2, 1] }}
+              />
+              <motion.path
+                d={d}
+                stroke="#eeeede"
+                strokeWidth="20.5"
+                strokeDasharray="42 3800"
+                initial={{ strokeDashoffset: 0 }}
+                animate={{ strokeDashoffset: -(810 + i * 108) }}
+                transition={{
+                  duration: reduced ? 0 : 1.75,
+                  delay: reduced ? 0 : 0.3 + i * 0.04,
+                  ease: [0.24, 0.68, 0.22, 1],
+                }}
+              />
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
 export function Landing({
   enter,
   offline,
 }: {
-  enter: (i?: number, page?: string) => void;
+  enter: (i?: number, page?: string, index?: number) => void;
   offline: boolean;
 }) {
-  const [role, setRole] = useState(0),
-    [step, setStep] = useState(0);
+  const [step, setStep] = useState(0);
   const reduced = useReducedMotion();
-  const hero = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 36]);
   const jump = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
-  const cycle = (d: number) => setRole((r) => (r + d + roles.length) % roles.length);
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
   return (
     <MotionConfig reducedMotion="user">
       <div className="press">
         <header>
           <Brand />
           <nav>
-            <button onClick={() => jump('tour')}>How it works</button>
-            <button onClick={() => jump('roles')}>Roles</button>
+            <button onClick={() => jump('workflow')}>How it works</button>
+            <button onClick={() => jump('roles')}>Workspaces</button>
             <button onClick={() => jump('faq')}>FAQ</button>
           </nav>
           <div>
-            {!offline && <a href="/login">Sign in</a>}
             {offline ? (
               <button className="solid" onClick={() => enter()}>
-                Open demo <ArrowUpRight />
+                Open demo
               </button>
             ) : (
-              <a className="solid" href="/register">
-                Get started <ArrowUpRight />
-              </a>
+              <>
+                <a href="/login">Sign in</a>
+                <a className="solid" href="/register">
+                  Get started
+                </a>
+              </>
             )}
           </div>
         </header>
-        <section ref={hero} className="printHero">
-          <div>
-            <div className="caption">
-              <i /> Hackathon management
-            </div>
-            <h1>
-              {['Run the event.', 'Make room', 'for the build.'].map((s, i) => (
-                <span key={s}>
-                  <motion.span
-                    initial={reduced ? false : { y: '105%' }}
-                    animate={{ y: 0 }}
-                    transition={{ delay: 0.06 * i, duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    {i === 2 ? <em>{s}</em> : s}
-                  </motion.span>
-                </span>
-              ))}
-            </h1>
-            <p>
-              Bring teams, GitHub submissions and judging into one place. Take your hackathon from
-              first signup to final score.
-            </p>
-            <div className="printActions">
-              <button className="solid" onClick={() => enter()}>
-                Explore dashboard <ArrowRight />
-              </button>
-              <button onClick={() => jump('tour')}>
-                How it works <ArrowDown />
-              </button>
-            </div>
-          </div>
-          <div className="stage">
-            <motion.div
-              className="ticketStage"
-              style={{ y: reduced ? 0 : y }}
-              initial={reduced ? false : { rotate: -9, opacity: 0 }}
-              animate={{ rotate: 0, opacity: 1 }}
-              transition={{ duration: 0.65 }}
-            >
-              <div className="shadowPass" />
-              <div className="shadowPass second" />
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.button
-                  key={role}
-                  className="admit"
-                  aria-label={'Enter demo as ' + roles[role]}
-                  style={{ backgroundColor: passes[role] }}
-                  onClick={() => enter(role)}
-                  initial={{ opacity: 0, rotate: 18, x: 65 }}
-                  animate={{ opacity: 1, rotate: 8, x: 0 }}
-                  exit={{ opacity: 0, x: -80, rotate: -15 }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                  whileHover={{ rotate: 3, y: -10 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <span className="passTop">
-                    <Brand />
-                    <span>BS—26　/　0{role + 1}</span>
-                  </span>
-                  <Print variant={role} />
-                  <span className="passName">
-                    {roles[role]} <ArrowUpRight />
-                  </span>
-                  <span className="passBottom">
-                    <span>
-                      {names[role]}
-                      <small>Buildspace 2026</small>
-                    </span>
-                    <svg width="86" height="34" aria-hidden="true">
-                      {Array.from({ length: 26 }, (_, i) => (
-                        <rect
-                          key={i}
-                          x={i * 3.25}
-                          width={i % 4 === 1 ? 2.8 : i % 3 === 0 ? 2 : 1}
-                          height="34"
-                        />
-                      ))}
-                    </svg>
-                  </span>
-                </motion.button>
-              </AnimatePresence>
-            </motion.div>
-            <div className="passControls">
-              <button aria-label="Previous role" onClick={() => cycle(-1)}>
-                <ChevronLeft />
-              </button>
-              <span aria-live="polite">Try the {roles[role].toLowerCase()} pass</span>
-              <button aria-label="Next role" onClick={() => cycle(1)}>
-                <ChevronRight />
-              </button>
-            </div>
-          </div>
-        </section>
-        <section id="tour" className="walk">
-          <div>
-            <div className="caption">01　/　The workflow</div>
-            <h2>
-              One project,
-              <br />
-              <em>start to finish.</em>
-            </h2>
-            {steps.map(([title, description], i) => (
-              <div className="chapter" key={title}>
-                <button aria-expanded={i === step} onClick={() => setStep(i)}>
-                  <small>0{i + 1}</small>
-                  {title}
-                  <ArrowRight />
+        <main>
+          <section className="lead">
+            <div>
+              <h1>
+                Run your
+                <br />
+                hackathon.
+              </h1>
+              <p>
+                Bring teams, GitHub submissions and judging into one workspace, from registration to
+                final scores.
+              </p>
+              <div className="primaryLinks">
+                <button className="solid" onClick={() => enter()}>
+                  Explore dashboard <span aria-hidden="true">→</span>
                 </button>
-                {step === i && (
-                  <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                    {description}
-                  </motion.p>
-                )}
+                <button onClick={() => jump('workflow')}>
+                  How it works <span aria-hidden="true">↓</span>
+                </button>
               </div>
-            ))}
-          </div>
-          <div className="scene">
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, y: 32, rotate: -4 }}
-              whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-              viewport={{ once: true }}
-            >
-              <Sample step={step} />
-              <button onClick={() => enter(steps[step][3], steps[step][2])}>
-                Explore {steps[step][2].toLowerCase()} <ArrowUpRight />
-              </button>
-            </motion.div>
-          </div>
-        </section>
-        <section id="roles">
-          <div className="caption">02　/　Choose a workspace</div>
-          <h2>
-            Find your <em>role.</em>
-          </h2>
-          <div className="roleTray">
-            {roles.map((name, i) => (
-              <motion.button
-                key={name}
-                style={{ backgroundColor: passes[i] }}
-                initial={{ y: 25, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
+            </div>
+            <Track />
+          </section>
+          <section id="roles">
+            <h2>Try a workspace</h2>
+            <p>Choose a role to explore the demo. Your changes stay in this browser.</p>
+            <div className="roleLines">
+              {roles.map((role, i) => (
+                <button key={role} onClick={() => enter(i)}>
+                  <small>0{i + 1}</small>
+                  <b>{role}</b>
+                  <span>{verbs[i]}</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section id="workflow">
+            <div>
+              <h2>Follow a project</h2>
+              {steps.map(([title, description], i) => (
+                <div className="chapter" key={title}>
+                  <button onClick={() => setStep(i)} aria-expanded={step === i}>
+                    <small>0{i + 1}</small>
+                    {title}
+                  </button>
+                  {step === i && (
+                    <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+                      {description}
+                    </motion.p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="scene">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: 0.06 * i }}
-                whileHover={{ y: -9 }}
-                onClick={() => enter(i)}
               >
-                <span>
-                  0{i + 1}
-                  <ArrowUpRight />
-                </span>
-                <Print variant={i} />
-                <b>{name}</b>
-                {verbs[i]}
-              </motion.button>
-            ))}
-          </div>
-        </section>
-        <section id="faq">
-          <h2>Questions</h2>
-          <div>
-            {faq.map(([q, a]) => (
-              <details key={q}>
-                <summary>
-                  {q}
-                  <Plus />
-                </summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+                <Sample step={step} />
+                <button
+                  onClick={() =>
+                    enter(steps[step][3], steps[step][2], step === 3 ? 2 : step === 2 ? 1 : 0)
+                  }
+                >
+                  Explore {steps[step][2].toLowerCase()} <span aria-hidden="true">→</span>
+                </button>
+              </motion.div>
+            </div>
+          </section>
+          <section id="faq">
+            <h2>Questions</h2>
+            <div>
+              {faq.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        </main>
         <footer>
           <Brand />
-          <button onClick={() => enter()}>
-            Open the demo <ArrowRight />
-          </button>
+          <button onClick={() => enter()}>Open demo →</button>
           <button onClick={() => window.scrollTo({ top: 0 })}>Back to top ↑</button>
         </footer>
       </div>

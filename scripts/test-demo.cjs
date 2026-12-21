@@ -19,6 +19,21 @@ const { chromium } = require('playwright');
         await p.goto(url + '#/' + role + '/' + index + '/' + page);
         await p.waitForTimeout(160);
       };
+    const explore = async (selector, index, hash) => {
+      await p.locator(selector).nth(index).click();
+      await p.waitForURL('**#/' + hash);
+      await p.locator('.ah article[data-page="' + hash.split('/').pop() + '"]').waitFor();
+      await p.goto(url);
+      await p.locator('.press header').waitFor();
+    };
+    const roles = ['0/0/overview', '1/0/workspace', '2/0/overview', '3/0/overview'];
+    for (const [i, hash] of roles.entries()) await explore('.roleLines button', i, hash);
+    const chapters = ['0/0/registrations', '1/0/submissions', '2/1/judging', '0/2/results'];
+    for (const [i, hash] of chapters.entries()) {
+      await p.locator('.chapter button').nth(i).click();
+      await explore('.scene button', 0, hash);
+    }
+    console.log('Landing role and project links passed');
     await btn('Explore dashboard');
     await p.waitForTimeout(400);
     const role = async (i) => {
